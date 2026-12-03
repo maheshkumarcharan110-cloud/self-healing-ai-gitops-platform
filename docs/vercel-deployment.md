@@ -28,9 +28,9 @@ Alertmanager, ArgoCD, and every Kubernetes component stay in the cluster.
 | Production branch | `main` |
 | Git repository | `maheshkumarcharan110-cloud/self-healing-ai-gitops-platform` |
 | Production URL | <https://self-healing-ai-gitops-platform.vercel.app> |
-| Deployment ID | `dpl_DJxwFrBqNKboXPi4SBki2X4X3cYT` |
-| Deployment URL | <https://self-healing-ai-gitops-platform-n5986j5rr-cyber-c03f.vercel.app> |
-| Build duration | 25 seconds |
+| Deployment ID | `dpl_DBewucrQWbkEMyrtNe3durY96Rj7` |
+| Deployment URL | <https://self-healing-ai-gitops-platform-lyhxljy8h-cyber-c03f.vercel.app> |
+| Build duration | 15 seconds |
 | Cost | $0; no paid add-ons, domains, or DNS changes |
 
 ## What runs where

@@ -192,7 +192,7 @@ kubeconform, 14 Kyverno policy tests, Trivy config/secret scans, hadolint,
 Checkov, and gitleaks.
 
 **Verified on Vercel (free Hobby plan):** production deployment
-`dpl_DJxwFrBqNKboXPi4SBki2X4X3cYT` at
+`dpl_DBewucrQWbkEMyrtNe3durY96Rj7` at
 <https://self-healing-ai-gitops-platform.vercel.app>; `/health` returns HTTP 200
 `{"status":"healthy"}`, `/api/info` returns 200 with
 `environment=production`, Python `3.12.16`, and docs/metrics disabled; runtime
