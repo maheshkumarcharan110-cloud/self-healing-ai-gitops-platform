@@ -12,8 +12,8 @@ replicaCount: 1
 
 image:
   repository: ghcr.io/maheshkumarcharan110-cloud/self-healing-ai-gitops-platform/ai-agent
-  tag: "bootstrap"
-  digest: ""
+  tag: "1.0.0"
+  digest: "sha256:7ab4ad2a1ee0b7c4e13d35235e8022d8d06177f79827ed4adced8ababe10999a"
   pullPolicy: IfNotPresent
 
 serviceAccount:
