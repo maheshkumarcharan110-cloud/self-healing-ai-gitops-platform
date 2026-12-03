@@ -207,6 +207,29 @@ One node keeps cost low but has no node-level redundancy. The app runs two
 replicas with a PodDisruptionBudget, but a node failure takes everything down
 until recovery. Backups and fast rebuild matter more than fake HA here.
 
+## Optional Vercel API host
+
+Vercel is an **additional, optional** public host for the stateless FastAPI API.
+It is not part of the GitOps control loop and does not replace Kubernetes.
+
+```mermaid
+flowchart LR
+  user[Public client] --> vercel[Vercel Function<br/>FastAPI src.main:app]
+  user --> ingress[Traefik ingress]
+  ingress --> pods[FastAPI pods in k3s]
+  argo[ArgoCD] --> pods
+  prom[Prometheus] --> pods
+```
+
+- On Vercel: `/`, `/health`, `/ready`, `/api/info`; `/metrics` and `/docs` exist
+  in code but are disabled by production environment variables.
+- Outside Vercel: the agent, ArgoCD, Kyverno, cert-manager, Prometheus,
+  Alertmanager, Grafana, Docker images, and all Kubernetes workloads.
+- Vercel Functions are stateless and request-scoped, so in-memory metrics, fault
+  counters, uptime, and any background loop are not durable or shared.
+- Deployment configuration is in `app/vercel.json`, `app/.python-version`, and
+  `app/pyproject.toml`. See [vercel-deployment.md](vercel-deployment.md).
+
 ## Failure modes and responses
 
 | Failure | Detection | Response |

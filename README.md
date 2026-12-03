@@ -111,7 +111,7 @@ frozen requirements.
 ```bash
 make setup-dev          # create app/.venv and ai-agent/.venv
 make lint typecheck     # ruff + strict mypy
-make test               # 18 app tests + 86 agent tests
+make test               # 23 app tests + 86 agent tests
 make manifests          # helm lint, render, kubeconform
 make policy-test        # Kyverno policy unit tests
 make security           # Trivy, hadolint, gitleaks, Checkov
@@ -125,6 +125,16 @@ cd app && .venv/bin/uvicorn src.main:app --reload --port 8000
 curl -s localhost:8000/health
 curl -s localhost:8000/api/info
 ```
+
+### Optional Vercel API host
+
+Vercel can host **only** the stateless FastAPI API as an additional public
+endpoint. It does not run the agent, Docker, Kubernetes, Prometheus, Grafana, or
+ArgoCD. Configuration lives in `app/vercel.json`, `app/.python-version`, and
+`app/.vercelignore`; the entrypoint is `src.main:app` with Root Directory `app`.
+See [docs/vercel-deployment.md](docs/vercel-deployment.md) for environment
+variables, deploy steps, and verification. A Vercel deployment requires an
+authenticated Vercel account and is not created automatically.
 
 Run the agent in dry-run mode against a local repo:
 
@@ -192,6 +202,7 @@ purchase time. Details and assumptions are in
 - [Architecture](docs/architecture.md)
 - [Installation](docs/installation.md)
 - [Deployment](docs/deployment.md)
+- [Vercel deployment (API only)](docs/vercel-deployment.md)
 - [Security model](docs/security.md)
 - [Incident response](docs/incident-response.md)
 - [Operations runbook](docs/operations-runbook.md)
