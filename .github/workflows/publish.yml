@@ -126,7 +126,7 @@ jobs:
               p.write_text(text, encoding="utf-8")
           PY
       - name: Create pull request
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           # GITHUB_TOKEN-authored PRs do not trigger CI. Configure a fine-grained
           # PR_TOKEN secret (contents + pull requests on this repo) to get checks
