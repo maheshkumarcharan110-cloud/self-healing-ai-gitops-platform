@@ -10,10 +10,10 @@ Alertmanager, ArgoCD, and every Kubernetes component stay in the cluster.
 > <https://self-healing-ai-gitops-platform.vercel.app>. Health endpoint:
 > <https://self-healing-ai-gitops-platform.vercel.app/health>.
 >
-> The initial production deployment was created from the
-> `feature/vercel-deployment` working tree with the Vercel CLI. The project is
-> Git-connected to GitHub with Production Branch `main`, so future pushes to
-> `main` deploy automatically. PR #8 remains open and unmerged.
+> PR #8 was approved, merged as `d41e4b3`, and Vercel now builds production
+> deployments from `main` through the GitHub integration. The first Git-driven
+> production deployment (`dpl_BrjkYZxZhpPd8AmdUdeu3JFYA5bG`) was verified after
+> the merge. The earlier CLI deployment was used only for the initial bring-up.
 
 ## Deployed project
 
@@ -28,10 +28,15 @@ Alertmanager, ArgoCD, and every Kubernetes component stay in the cluster.
 | Production branch | `main` |
 | Git repository | `maheshkumarcharan110-cloud/self-healing-ai-gitops-platform` |
 | Production URL | <https://self-healing-ai-gitops-platform.vercel.app> |
-| Deployment ID | `dpl_DBewucrQWbkEMyrtNe3durY96Rj7` |
-| Deployment URL | <https://self-healing-ai-gitops-platform-lyhxljy8h-cyber-c03f.vercel.app> |
-| Build duration | 15 seconds |
+| First Git-driven source | `main` at merge commit `d41e4b3baee7c9d9ecc5aafe6a22b10fb9177bb6` |
+| First Git-driven deployment ID | `dpl_BrjkYZxZhpPd8AmdUdeu3JFYA5bG` |
+| First Git-driven deployment URL | <https://self-healing-ai-gitops-platform-lt0j7ezbm-cyber-c03f.vercel.app> |
+| First Git-driven build duration | 14 seconds |
 | Cost | $0; no paid add-ons, domains, or DNS changes |
+
+The deployment ID and URL above are historical: they identify the first
+Git-driven production deployment. The current production deployment changes on
+every push to `main`; use the production URL or `vercel ls` to find the live one.
 
 ## What runs where
 
