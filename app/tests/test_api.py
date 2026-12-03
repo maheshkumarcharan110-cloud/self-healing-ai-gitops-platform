@@ -16,7 +16,44 @@ def test_root_returns_service_metadata(client: TestClient) -> None:
     body = response.json()
     assert body["service"] == "self-healing-demo-api"
     assert body["status"] == "ok"
+    assert body["environment"] == "test"
     assert "/metrics" in body["endpoints"]
+    assert "/docs" in body["endpoints"]
+
+
+def test_root_returns_html_for_browsers() -> None:
+    settings = build_settings(
+        environment="production",
+        metrics_enabled=False,
+        docs_enabled=False,
+    )
+    with TestClient(create_app(settings)) as client:
+        response = client.get("/", headers={"Accept": "text/html"})
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/html")
+        assert "self-healing-demo-api" in response.text
+        assert "/health" in response.text
+        assert "/metrics" not in response.text
+        assert "/docs" not in response.text
+
+
+def test_root_html_links_enabled_features(client: TestClient) -> None:
+    response = client.get("/", headers={"Accept": "text/html"})
+    assert response.status_code == 200
+    assert "/metrics" in response.text
+    assert "/docs" in response.text
+
+
+def test_root_json_omits_disabled_endpoints() -> None:
+    settings = build_settings(
+        environment="production",
+        metrics_enabled=False,
+        docs_enabled=False,
+    )
+    with TestClient(create_app(settings)) as client:
+        body = client.get("/").json()
+        assert body["environment"] == "production"
+        assert body["endpoints"] == ["/health", "/ready", "/api/info"]
 
 
 def test_liveness_and_readiness(client: TestClient) -> None:

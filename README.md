@@ -114,7 +114,7 @@ frozen requirements.
 ```bash
 make setup-dev          # create app/.venv and ai-agent/.venv
 make lint typecheck     # ruff + strict mypy
-make test               # 23 app tests + 86 agent tests
+make test               # 26 app tests + 86 agent tests
 make manifests          # helm lint, render, kubeconform
 make policy-test        # Kyverno policy unit tests
 make security           # Trivy, hadolint, gitleaks, Checkov
@@ -137,10 +137,11 @@ ArgoCD. Configuration lives in `app/vercel.json`, `app/.python-version`, and
 `app/.vercelignore`; the entrypoint is `src.main:app` with Root Directory `app`.
 See [docs/vercel-deployment.md](docs/vercel-deployment.md) for environment
 variables, deploy steps, and verification. The API is live on the free Hobby
-plan at <https://self-healing-ai-gitops-platform.vercel.app>. The project is
-Git-connected; future pushes to `main` deploy automatically. The initial
-production deployment was created from `feature/vercel-deployment` with the
-CLI, so PR #8 still needs review and merge.
+plan at <https://self-healing-ai-gitops-platform.vercel.app>. The root URL serves
+a browser-friendly HTML landing page and lists only enabled endpoints; API
+clients still receive JSON. The project is Git-connected; future pushes to
+`main` deploy automatically. The initial production deployment was created from
+`feature/vercel-deployment` with the CLI, so PR #8 still needs review and merge.
 
 Run the agent in dry-run mode against a local repo:
 

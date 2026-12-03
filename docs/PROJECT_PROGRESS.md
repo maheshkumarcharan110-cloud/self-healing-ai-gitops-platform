@@ -18,7 +18,7 @@ result recorded here.
 | Phase | Scope | Status | Evidence / blocker |
 | --- | --- | --- | --- |
 | 1 | Environment discovery | DONE | Ubuntu 26.04.1 LTS, 4 vCPU, 7.1 GiB RAM, Python 3.14.4, no Docker, no passwordless sudo. |
-| 2 | FastAPI demo application | DONE | 23 tests pass, 90% coverage, ruff and strict mypy clean. |
+| 2 | FastAPI demo application | DONE | 26 tests pass, 91% coverage, ruff and strict mypy clean. |
 | 3 | AI incident agent | DONE | 86 tests pass, 76% coverage, ruff and strict mypy clean. |
 | 4 | Helm charts and Kubernetes policy | DONE | Both charts lint; 16 rendered resources validate with kubeconform; 14/14 Kyverno tests pass against 8 CEL `ValidatingPolicy` resources. |
 | 5 | GitOps with ArgoCD | IMPLEMENTED | App-of-apps, child Applications, ArgoCD/Kyverno/cert-manager values, ClusterIssuers, and bootstrap scripts are written. Not yet applied to a cluster. |
@@ -38,7 +38,7 @@ passed.
 
 | Check | Result |
 | --- | --- |
-| `cd app && pytest --cov=src` | 23 passed, 90% coverage |
+| `cd app && pytest --cov=src` | 26 passed, 91% coverage |
 | `cd app && ruff check .` | clean |
 | `cd app && mypy src` | clean (strict) |
 | `cd ai-agent && pytest --cov=src` | 86 passed, 76% coverage |
@@ -109,6 +109,8 @@ Verified on 2026-12-03 against
 
 | Check | Result |
 | --- | --- |
+| `GET /` (browser) | HTTP 200 `text/html` landing page; links only enabled endpoints |
+| `GET /` (API client) | HTTP 200 JSON; endpoint list excludes disabled `/metrics` and `/docs` |
 | `GET /health` | HTTP 200, `{"status":"healthy"}`, HSTS and security headers present |
 | `GET /api/info` | HTTP 200, `environment=production`, Python `3.12.16`, `metrics=false`, `docs=false`, fault mode disabled |
 | `GET /docs` | HTTP 404 (disabled in production) |

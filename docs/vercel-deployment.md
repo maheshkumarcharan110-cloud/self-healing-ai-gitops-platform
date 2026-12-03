@@ -183,6 +183,13 @@ curl -i "$VERCEL_URL/health"
 # HTTP/2 200
 # {"status":"healthy"}
 
+curl -i "$VERCEL_URL/"
+# API clients: HTTP 200 JSON metadata. The endpoints list reflects enabled
+# features only (no /metrics or /docs when they are disabled).
+
+curl -i -H 'Accept: text/html' "$VERCEL_URL/"
+# Browsers: HTTP 200 text/html landing page with links to enabled endpoints.
+
 curl -i "$VERCEL_URL/api/info"
 # HTTP/2 200
 # {"service":"self-healing-demo-api","version":"1.0.0",
