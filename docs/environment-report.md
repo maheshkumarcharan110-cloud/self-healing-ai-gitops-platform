@@ -71,7 +71,7 @@ watched; if a dependency behaves differently on 3.12, CI will catch it.
 
 | Command | Result |
 | --- | --- |
-| App pytest | 18 passed, 89% coverage |
+| App pytest | 26 passed, 91% coverage |
 | App ruff | clean |
 | App strict mypy | clean |
 | Agent pytest | 85 passed, 76% coverage |

@@ -27,6 +27,11 @@ dev = [
 package-dir = {"" = "."}
 packages = ["src", "src.routes", "src.services", "src.monitoring"]
 
+# Vercel's FastAPI preset looks for an `app` instance in src/main.py. Declaring
+# the entrypoint explicitly keeps the deployment stable if detection changes.
+[tool.vercel]
+entrypoint = "src.main:app"
+
 [tool.pytest.ini_options]
 minversion = "8.0"
 pythonpath = ["."]

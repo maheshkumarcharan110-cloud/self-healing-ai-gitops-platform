@@ -43,6 +43,9 @@ pip-wheel-metadata/
 node_modules/
 npm-debug.log*
 
+# --- Vercel CLI local state ---
+.vercel/
+
 # --- Container / build ---
 .docker/
 *.tar

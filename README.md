@@ -7,9 +7,12 @@ and opens a **human-reviewed pull request** that fixes the GitOps values. ArgoCD
 remains the only component that changes cluster state.
 
 > **Status:** the application, agent, charts, policies, CI, and security scans are
-> implemented and validated locally. Cloud deployment is intentionally **blocked**
-> until a real domain, Hetzner/Cloudflare authorization, and paid-infrastructure
-> approval are provided. No cloud resources have been created. See
+> implemented and validated locally. The FastAPI API is also deployed publicly on
+> Vercel's free Hobby plan at
+> <https://self-healing-ai-gitops-platform.vercel.app> (health:
+> `/health`). The full Kubernetes/GitOps platform remains **blocked** for cloud
+> deployment until a real domain, Hetzner/Cloudflare authorization, and
+> paid-infrastructure approval are provided. No paid cloud resources exist. See
 > [docs/PROJECT_PROGRESS.md](docs/PROJECT_PROGRESS.md).
 
 ## Why this exists
@@ -111,7 +114,7 @@ frozen requirements.
 ```bash
 make setup-dev          # create app/.venv and ai-agent/.venv
 make lint typecheck     # ruff + strict mypy
-make test               # 18 app tests + 86 agent tests
+make test               # 26 app tests + 86 agent tests
 make manifests          # helm lint, render, kubeconform
 make policy-test        # Kyverno policy unit tests
 make security           # Trivy, hadolint, gitleaks, Checkov
@@ -125,6 +128,20 @@ cd app && .venv/bin/uvicorn src.main:app --reload --port 8000
 curl -s localhost:8000/health
 curl -s localhost:8000/api/info
 ```
+
+### Optional Vercel API host
+
+Vercel can host **only** the stateless FastAPI API as an additional public
+endpoint. It does not run the agent, Docker, Kubernetes, Prometheus, Grafana, or
+ArgoCD. Configuration lives in `app/vercel.json`, `app/.python-version`, and
+`app/.vercelignore`; the entrypoint is `src.main:app` with Root Directory `app`.
+See [docs/vercel-deployment.md](docs/vercel-deployment.md) for environment
+variables, deploy steps, and verification. The API is live on the free Hobby
+plan at <https://self-healing-ai-gitops-platform.vercel.app>. The root URL serves
+a browser-friendly HTML landing page and lists only enabled endpoints; API
+clients still receive JSON. The project is Git-connected; future pushes to
+`main` deploy automatically. The initial production deployment was created from
+`feature/vercel-deployment` with the CLI, so PR #8 still needs review and merge.
 
 Run the agent in dry-run mode against a local repo:
 
@@ -174,9 +191,16 @@ behavior.
 kubeconform, 14 Kyverno policy tests, Trivy config/secret scans, hadolint,
 Checkov, and gitleaks.
 
-**Not verified:** Docker image builds (Docker is unavailable), any live Kubernetes
-apply, ArgoCD reconciliation, certificate issuance, GHCR publishing, GitHub PR
-creation, LLM calls, and the demo fault scenarios. These are marked BLOCKED in
+**Verified on Vercel (free Hobby plan):** production deployment
+`dpl_DBewucrQWbkEMyrtNe3durY96Rj7` at
+<https://self-healing-ai-gitops-platform.vercel.app>; `/health` returns HTTP 200
+`{"status":"healthy"}`, `/api/info` returns 200 with
+`environment=production`, Python `3.12.16`, and docs/metrics disabled; runtime
+logs show structured JSON, request IDs, and no startup/import errors.
+
+**Not verified:** local Docker image runs (Docker is unavailable), any live
+Kubernetes apply, ArgoCD reconciliation, certificate issuance, LLM calls, and the
+demo fault scenarios. These are marked BLOCKED in
 [docs/PROJECT_PROGRESS.md](docs/PROJECT_PROGRESS.md) with the exact reason and
 unblock steps.
 
@@ -185,13 +209,15 @@ unblock steps.
 The target is roughly **EUR 7-12/month** for the Hetzner server plus free tiers for
 Cloudflare DNS, Let's Encrypt, and GHCR public images. Prices must be confirmed at
 purchase time. Details and assumptions are in
-[docs/cost-estimation.md](docs/cost-estimation.md).
+[docs/cost-estimation.md](docs/cost-estimation.md). The Vercel API host uses the
+free Hobby plan only; no paid add-ons, domains, or DNS changes were made.
 
 ## Documentation
 
 - [Architecture](docs/architecture.md)
 - [Installation](docs/installation.md)
 - [Deployment](docs/deployment.md)
+- [Vercel deployment (API only)](docs/vercel-deployment.md)
 - [Security model](docs/security.md)
 - [Incident response](docs/incident-response.md)
 - [Operations runbook](docs/operations-runbook.md)
