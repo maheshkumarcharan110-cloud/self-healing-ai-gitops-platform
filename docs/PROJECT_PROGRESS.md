@@ -23,7 +23,7 @@ result recorded here.
 | 4 | Helm charts and Kubernetes policy | DONE | Both charts lint; 16 rendered resources validate with kubeconform; 14/14 Kyverno tests pass against 8 CEL `ValidatingPolicy` resources. |
 | 5 | GitOps with ArgoCD | IMPLEMENTED | App-of-apps, child Applications, ArgoCD/Kyverno/cert-manager values, ClusterIssuers, and bootstrap scripts are written. Not yet applied to a cluster. |
 | 6 | CI/CD and supply chain | DONE | `v1.0.0` published both images to GHCR with SPDX SBOM and SLSA provenance. Digest-pin PR #7 has green CI and awaits human review/merge. |
-| 7 | Security hardening and scanning | DONE (local) | Trivy config/secret clean, hadolint clean, Checkov 0 failures, gitleaks no leaks. Docker image build is **BLOCKED** (Docker absent). |
+| 7 | Security hardening and scanning | DONE (local) | Trivy config/secret clean, hadolint clean, Checkov 0 failures, gitleaks no leaks. Local Docker build/run remains **BLOCKED** (Docker absent); CI image builds succeeded. |
 | 8 | Documentation | DONE | README and `docs/` cover architecture, install, deploy, security, incidents, operations, cost, backup, and maintenance. |
 | 9 | Local integration validation | BLOCKED | Docker is not installed and sudo requires a password, so images cannot be built or run locally. |
 | 10 | Cloud deployment | BLOCKED | Needs the real domain, Hetzner/Cloudflare authorization, and explicit approval for paid infrastructure. |
@@ -79,7 +79,8 @@ Tag `v1.0.0` is annotated, points at `71324ce`, and was pushed to GitHub on
 
 The digest-pin PR is #7 on `chore/publish-1.0.0`. Its diff changes only the two
 production values files, and the pinned digests match the registry index digests
-above. CI passed 7/7. It was **not merged**; a human must approve the merge.
+above. CI passed 7/7. The PR is open, mergeable, has no approvals, and is behind
+`main` by docs-only commits; it was **not merged**. A human must approve it.
 
 ## Blocked items
 
@@ -166,11 +167,12 @@ Use this order. Each item must be checked off only after it succeeds.
 
 ## Known gaps and honest limitations
 
-- No Docker build or container runtime test has been performed.
+- No local Docker build or container runtime test has been performed. Images
+  were built successfully in GitHub Actions but have never been run as containers.
 - No Kubernetes cluster has been created, so no manifest has been applied for real.
 - The AI agent's live Kubernetes/Prometheus collectors and GitHub PR creation are unit-tested with mocks, not exercised against GitHub or a cluster.
 - The optional LLM path is implemented but disabled (`AGENT_LLM_PROVIDER=none`); it has not been tested against a real provider.
-- `PR_TOKEN` is not configured, so the publish workflow's `GITHUB_TOKEN`-authored digest PR does not trigger CI automatically. PR #7 was reopened manually to run CI. Configure a fine-grained `PR_TOKEN` before the next release.
+- `PR_TOKEN` is not configured, so the publish workflow uses `GITHUB_TOKEN`. The initial PR #7 run failed with a GitHub workflow-file error and produced no jobs; reopening the PR produced a full green run. Configure a fine-grained `PR_TOKEN` and confirm automatic checks before the next release.
 - Dependabot PR #1 (ruamel.yaml `<0.20`) is open and green after rebasing onto the corrected workflow; it was not merged.
 - `monitoring/prometheus/values.yaml` uses emptyDir storage by default. It is not durable; switch to a PVC before relying on long-term metrics.
 - The ArgoCD admin UI is intentionally not exposed. There is no SSO in this budget configuration.
