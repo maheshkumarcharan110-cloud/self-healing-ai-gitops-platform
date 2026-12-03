@@ -95,7 +95,7 @@ cert-manager, Prometheus, Alertmanager, and Grafana stay in the cluster.
 | Config and production-route tests | DONE (local) | 5 tests cover JSON validity, Python pin, entrypoint import, and production `/health` with `/docs` and `/metrics` returning 404. |
 | Documentation | DONE | [vercel-deployment.md](vercel-deployment.md), README, architecture, and this file. |
 | Branch and PR | DONE | Branch `feature/vercel-deployment`, PR #8 merged as `d41e4b3`; 9/9 checks green including Vercel preview. |
-| Production deployment | DONE | Git-driven from `main` at `d41e4b3`; deployment `dpl_BrjkYZxZhpPd8AmdUdeu3JFYA5bG`, build 14s. |
+| Production deployment | DONE | First Git-driven deployment from `main` at `d41e4b3`: `dpl_BrjkYZxZhpPd8AmdUdeu3JFYA5bG`, build 14s. Later `main` pushes produce new deployments. |
 | Public URL and `/health` verification | DONE | <https://self-healing-ai-gitops-platform.vercel.app/health> returns HTTP 200 `{"status":"healthy"}` over HTTPS. |
 
 Vercel environment variables (no secrets required): `APP_ENVIRONMENT=production`,
@@ -116,7 +116,7 @@ Verified on 2026-12-03 against
 | `GET /docs` | HTTP 404 (disabled in production) |
 | `GET /metrics` | HTTP 404 (disabled in production) |
 | Runtime logs | Structured JSON, request IDs, `application starting` with production/disabled faults, no import or startup errors |
-| Build | Ready in 14s on the basic build machine; no paid build add-ons |
+| Build | First Git-driven deployment ready in 14s on the basic build machine; no paid build add-ons |
 | Git integration | Connected to `maheshkumarcharan110-cloud/self-healing-ai-gitops-platform`, Production Branch `main`; post-merge production deployment succeeded |
 | Plan / cost | Hobby plan; no paid add-ons, domain purchase, or DNS change |
 

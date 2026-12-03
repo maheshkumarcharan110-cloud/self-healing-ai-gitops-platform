@@ -190,7 +190,7 @@ behavior.
 kubeconform, 14 Kyverno policy tests, Trivy config/secret scans, hadolint,
 Checkov, and gitleaks.
 
-**Verified on Vercel (free Hobby plan):** Git-driven production deployment
+**Verified on Vercel (free Hobby plan):** first Git-driven production deployment
 `dpl_BrjkYZxZhpPd8AmdUdeu3JFYA5bG` from `main` at `d41e4b3`, at
 <https://self-healing-ai-gitops-platform.vercel.app>; `/health` returns HTTP 200
 `{"status":"healthy"}`, `/api/info` returns 200 with
