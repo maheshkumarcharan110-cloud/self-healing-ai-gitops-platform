@@ -22,7 +22,7 @@ result recorded here.
 | 3 | AI incident agent | DONE | 86 tests pass, 76% coverage, ruff and strict mypy clean. |
 | 4 | Helm charts and Kubernetes policy | DONE | Both charts lint; 16 rendered resources validate with kubeconform; 14/14 Kyverno tests pass against 8 CEL `ValidatingPolicy` resources. |
 | 5 | GitOps with ArgoCD | IMPLEMENTED | App-of-apps, child Applications, ArgoCD/Kyverno/cert-manager values, ClusterIssuers, and bootstrap scripts are written. Not yet applied to a cluster. |
-| 6 | CI/CD and supply chain | IMPLEMENTED | Public repository exists and CI is green (7/7 jobs). Publish and scheduled security workflows are written but have not run against a tagged release yet. |
+| 6 | CI/CD and supply chain | DONE | `v1.0.0` published both images to GHCR with SPDX SBOM and SLSA provenance. Digest-pin PR #7 has green CI and awaits human review/merge. |
 | 7 | Security hardening and scanning | DONE (local) | Trivy config/secret clean, hadolint clean, Checkov 0 failures, gitleaks no leaks. Docker image build is **BLOCKED** (Docker absent). |
 | 8 | Documentation | DONE | README and `docs/` cover architecture, install, deploy, security, incidents, operations, cost, backup, and maintenance. |
 | 9 | Local integration validation | BLOCKED | Docker is not installed and sudo requires a password, so images cannot be built or run locally. |
@@ -55,6 +55,31 @@ passed.
 | `gitleaks dir . --config .gitleaks.toml` | no leaks found |
 | `actionlint` | clean |
 | GitHub Actions CI (run `47072148394`) | 7/7 jobs passed: app, agent, manifests/Kyverno, security, secret scan, actionlint, container build |
+| Publish `v1.0.0` (run `47075309149`) | success: both images pushed, digest-pin PR #7 opened |
+| Digest-pin CI (run `47076044508`) | 7/7 jobs passed after manually reopening the bot-created PR |
+
+## Release v1.0.0
+
+Tag `v1.0.0` is annotated, points at `71324ce`, and was pushed to GitHub on
+2026-12-03. The publish workflow ran successfully at
+<https://github.com/maheshkumarcharan110-cloud/self-healing-ai-gitops-platform/actions/runs/47075309149>.
+
+| Artifact | Published value |
+| --- | --- |
+| App tags | `1.0.0`, `1.0`, `sha-71324ce` |
+| Agent tags | `1.0.0`, `1.0`, `sha-71324ce` |
+| App index digest | `sha256:b910d914f83a61ab53db05a7a24169c8f5ab1d2c913c2ab4f3ad8b4eb8ad692b` |
+| Agent index digest | `sha256:7ab4ad2a1ee0b7c4e13d35235e8022d8d06177f79827ed4adced8ababe10999a` |
+| App platform digest | `sha256:60ffe6692e9962bcf5f7f4962d9670d5cdf5315f2a185faed2dcca3350681c62` |
+| Agent platform digest | `sha256:63d77046274e5b8f4e60c8f2ffc64e7c14bfd1d414cf503d13915b0f57a6ae89` |
+| App SBOM | SPDX-2.3, 160 packages, attestation layer verified in GHCR |
+| Agent SBOM | SPDX-2.3, 182 packages, attestation layer verified in GHCR |
+| Provenance | SLSA v1 for both images, build type `moby/buildkit`, commit `sha-71324ce` |
+| Registry access | Anonymous pull succeeded for both `1.0.0` manifests, so packages are public |
+
+The digest-pin PR is #7 on `chore/publish-1.0.0`. Its diff changes only the two
+production values files, and the pinned digests match the registry index digests
+above. CI passed 7/7. It was **not merged**; a human must approve the merge.
 
 ## Blocked items
 
@@ -103,8 +128,9 @@ Use this order. Each item must be checked off only after it succeeds.
 - [x] `gh auth refresh -s workflow` (user action).
 - [x] Create the public GitHub repository `self-healing-ai-gitops-platform` under `maheshkumarcharan110-cloud`.
 - [x] Push `main`; confirm CI is green.
-- [ ] Tag `v1.0.0`; confirm the publish workflow pushes both images to GHCR with SBOM and provenance.
-- [ ] Review and merge the digest-pin pull request opened by the publish workflow.
+- [x] Tag `v1.0.0`; confirm the publish workflow pushes both images to GHCR with SBOM and provenance.
+- [x] Review digest-pin PR #7 and confirm CI/security checks are green.
+- [ ] Merge digest-pin PR #7 after human approval.
 
 ### Server and DNS
 
@@ -144,6 +170,8 @@ Use this order. Each item must be checked off only after it succeeds.
 - No Kubernetes cluster has been created, so no manifest has been applied for real.
 - The AI agent's live Kubernetes/Prometheus collectors and GitHub PR creation are unit-tested with mocks, not exercised against GitHub or a cluster.
 - The optional LLM path is implemented but disabled (`AGENT_LLM_PROVIDER=none`); it has not been tested against a real provider.
+- `PR_TOKEN` is not configured, so the publish workflow's `GITHUB_TOKEN`-authored digest PR does not trigger CI automatically. PR #7 was reopened manually to run CI. Configure a fine-grained `PR_TOKEN` before the next release.
+- Dependabot PR #1 (ruamel.yaml `<0.20`) is open and green after rebasing onto the corrected workflow; it was not merged.
 - `monitoring/prometheus/values.yaml` uses emptyDir storage by default. It is not durable; switch to a PVC before relying on long-term metrics.
 - The ArgoCD admin UI is intentionally not exposed. There is no SSO in this budget configuration.
 - `kubeconform` skips the ServiceMonitor CRD schema because the schema is not bundled locally; CI uses `-ignore-missing-schemas` for the same reason.
