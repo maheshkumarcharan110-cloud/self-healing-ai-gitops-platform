@@ -22,7 +22,7 @@ result recorded here.
 | 3 | AI incident agent | DONE | 86 tests pass, 76% coverage, ruff and strict mypy clean. |
 | 4 | Helm charts and Kubernetes policy | DONE | Both charts lint; 16 rendered resources validate with kubeconform; 14/14 Kyverno tests pass against 8 CEL `ValidatingPolicy` resources. |
 | 5 | GitOps with ArgoCD | IMPLEMENTED | App-of-apps, child Applications, ArgoCD/Kyverno/cert-manager values, ClusterIssuers, and bootstrap scripts are written. Not yet applied to a cluster. |
-| 6 | CI/CD and supply chain | IMPLEMENTED | CI, publish, and scheduled security workflows are written. GitHub push is **BLOCKED** until the token has the `workflow` scope. |
+| 6 | CI/CD and supply chain | IMPLEMENTED | Public repository exists and CI is green (7/7 jobs). Publish and scheduled security workflows are written but have not run against a tagged release yet. |
 | 7 | Security hardening and scanning | DONE (local) | Trivy config/secret clean, hadolint clean, Checkov 0 failures, gitleaks no leaks. Docker image build is **BLOCKED** (Docker absent). |
 | 8 | Documentation | DONE | README and `docs/` cover architecture, install, deploy, security, incidents, operations, cost, backup, and maintenance. |
 | 9 | Local integration validation | BLOCKED | Docker is not installed and sudo requires a password, so images cannot be built or run locally. |
@@ -53,7 +53,8 @@ passed.
 | `hadolint app/Dockerfile ai-agent/Dockerfile` | clean |
 | `checkov --config-file security/checkov/.checkov.yaml` | 0 failed checks (dockerfile, kubernetes, helm) |
 | `gitleaks dir . --config .gitleaks.toml` | no leaks found |
-| `actionlint` | run after the Git repository is initialized (see below) |
+| `actionlint` | clean |
+| GitHub Actions CI (run `47072148394`) | 7/7 jobs passed: app, agent, manifests/Kyverno, security, secret scan, actionlint, container build |
 
 ## Blocked items
 
@@ -74,19 +75,6 @@ or provide Docker/Podman access another way. Then run:
 docker build -t self-healing-app:test app
 docker build -t self-healing-agent:test ai-agent
 ```
-
-### BLOCKED: Push workflows to GitHub
-
-`gh auth status` currently grants `gist`, `read:org`, and `repo`, but not
-`workflow`. GitHub rejects pushes that add or modify `.github/workflows/*` without
-that scope. The user must run:
-
-```bash
-gh auth refresh -s workflow
-# add write:packages only if publishing manually outside GitHub Actions
-```
-
-After refreshing, create the public repository and push (see `docs/deployment.md`).
 
 ### BLOCKED: Cloud deployment
 
@@ -112,9 +100,9 @@ Use this order. Each item must be checked off only after it succeeds.
 ### Repository and supply chain
 
 - [ ] Rotate the GitHub PAT that was found in `/home/mahesh/.git/config` (user action; never commit that file).
-- [ ] `gh auth refresh -s workflow` (user action).
-- [ ] Create the public GitHub repository `self-healing-ai-gitops-platform` under `maheshkumarcharan110-cloud`.
-- [ ] Push `main`; confirm CI is green.
+- [x] `gh auth refresh -s workflow` (user action).
+- [x] Create the public GitHub repository `self-healing-ai-gitops-platform` under `maheshkumarcharan110-cloud`.
+- [x] Push `main`; confirm CI is green.
 - [ ] Tag `v1.0.0`; confirm the publish workflow pushes both images to GHCR with SBOM and provenance.
 - [ ] Review and merge the digest-pin pull request opened by the publish workflow.
 
