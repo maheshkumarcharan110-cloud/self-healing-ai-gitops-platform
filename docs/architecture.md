@@ -228,7 +228,9 @@ flowchart LR
 - Vercel Functions are stateless and request-scoped, so in-memory metrics, fault
   counters, uptime, and any background loop are not durable or shared.
 - Deployment configuration is in `app/vercel.json`, `app/.python-version`, and
-  `app/pyproject.toml`. See [vercel-deployment.md](vercel-deployment.md).
+  `app/pyproject.toml`. The optional public API is deployed on the free Hobby
+  plan at <https://self-healing-ai-gitops-platform.vercel.app>. See
+  [vercel-deployment.md](vercel-deployment.md).
 
 ## Failure modes and responses
 

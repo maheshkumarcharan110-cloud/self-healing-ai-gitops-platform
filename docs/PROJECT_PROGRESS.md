@@ -28,7 +28,7 @@ result recorded here.
 | 9 | Local integration validation | BLOCKED | Docker is not installed and sudo requires a password, so images cannot be built or run locally. |
 | 10 | Cloud deployment | BLOCKED | Needs the real domain, Hetzner/Cloudflare authorization, and explicit approval for paid infrastructure. |
 | 11 | Live self-healing scenarios | BLOCKED | Requires a deployed cluster and published images. |
-| 12 | Vercel API hosting (optional) | IMPLEMENTED | `app/vercel.json`, `.python-version`, `.vercelignore`, `[tool.vercel]`, and 5 config tests are on `feature/vercel-deployment`. Not deployed: Vercel CLI and account authentication are absent. |
+| 12 | Vercel API hosting (optional) | DONE | Free Hobby deployment at <https://self-healing-ai-gitops-platform.vercel.app>; `/health` 200, `/api/info` 200, docs/metrics 404, Python 3.12.16, logs clean. PR #8 remains open. |
 
 ## Verified locally
 
@@ -95,12 +95,33 @@ cert-manager, Prometheus, Alertmanager, and Grafana stay in the cluster.
 | Config and production-route tests | DONE (local) | 5 tests cover JSON validity, Python pin, entrypoint import, and production `/health` with `/docs` and `/metrics` returning 404. |
 | Documentation | DONE | [vercel-deployment.md](vercel-deployment.md), README, architecture, and this file. |
 | Branch and PR | DONE | Branch `feature/vercel-deployment`, PR #8; CI 7/7 green. Not merged pending explicit approval. |
-| Production deployment | BLOCKED | No Vercel CLI, Node/npm, `~/.vercel` credentials, or `VERCEL_TOKEN` on this host. Requires interactive `vercel login` and user authorization. |
-| Public URL and `/health` verification | BLOCKED | Depends on the deployment above; no URL is claimed until it is returned by Vercel. |
+| Production deployment | DONE | Project `self-healing-ai-gitops-platform` in scope `cyber-c03f` (Hobby), deployment `dpl_DJxwFrBqNKboXPi4SBki2X4X3cYT`, build 25s. |
+| Public URL and `/health` verification | DONE | <https://self-healing-ai-gitops-platform.vercel.app/health> returns HTTP 200 `{"status":"healthy"}` over HTTPS. |
 
 Vercel environment variables (no secrets required): `APP_ENVIRONMENT=production`,
 `APP_LOG_LEVEL=INFO`, `APP_METRICS_ENABLED=false`, `APP_DOCS_ENABLED=false`,
 `APP_DEMO_MODE=false`, `APP_FAULT_MODE=none`.
+
+### Verified Vercel deployment
+
+Verified on 2026-12-03 against
+<https://self-healing-ai-gitops-platform.vercel.app>:
+
+| Check | Result |
+| --- | --- |
+| `GET /health` | HTTP 200, `{"status":"healthy"}`, HSTS and security headers present |
+| `GET /api/info` | HTTP 200, `environment=production`, Python `3.12.16`, `metrics=false`, `docs=false`, fault mode disabled |
+| `GET /docs` | HTTP 404 (disabled in production) |
+| `GET /metrics` | HTTP 404 (disabled in production) |
+| Runtime logs | Structured JSON, request IDs, `application starting` with production/disabled faults, no import or startup errors |
+| Build | Ready in 25s on the basic build machine; 5.84 MiB cache, ~1,409 files |
+| Git integration | Connected to `maheshkumarcharan110-cloud/self-healing-ai-gitops-platform`, Production Branch `main` |
+| Plan / cost | Hobby plan; no paid add-ons, domain purchase, or DNS change |
+
+The initial production deployment was created from the
+`feature/vercel-deployment` working tree with the Vercel CLI. The Git connection
+means future pushes to `main` deploy automatically. PR #8 is still open and must
+be reviewed and merged by the user before that path is canonical.
 
 ## Blocked items
 
@@ -134,22 +155,13 @@ The following are unknown or not authorized:
 
 No cloud resources have been created and no money has been spent.
 
-### BLOCKED: Vercel production deployment
+### DONE: Vercel production deployment
 
-The Vercel configuration and tests are ready, but this host has no `vercel`
-CLI, no Node/npm, no `~/.vercel` credentials, and no `VERCEL_TOKEN` or project
-IDs. Deployment requires an interactive `vercel login` and authorization to
-create a Vercel project. To unblock:
-
-```bash
-# Install Node.js from https://nodejs.org/ first
-npm install -g vercel
-vercel login
-cd app && vercel link && vercel --prod
-```
-
-Do not fabricate or reuse a URL. Verify `curl -i <actual-url>/health` returns 200
-and record the real URL here.
+The FastAPI API is deployed on the free Vercel Hobby plan and verified at
+<https://self-healing-ai-gitops-platform.vercel.app>. See the
+[Optional Vercel API hosting](#optional-vercel-api-hosting) section above. This
+does not replace the Kubernetes/GitOps deployment, which remains blocked on
+domain, Hetzner/Cloudflare authorization, and paid-infrastructure approval.
 
 ### BLOCKED: Live incident scenarios
 
@@ -169,6 +181,19 @@ Use this order. Each item must be checked off only after it succeeds.
 - [x] Tag `v1.0.0`; confirm the publish workflow pushes both images to GHCR with SBOM and provenance.
 - [x] Review digest-pin PR #7 and confirm CI/security checks are green.
 - [x] Merge digest-pin PR #7 after human approval (`224ad6b`, merged 2026-12-03).
+
+### Vercel API (optional, free Hobby)
+
+- [x] Install Vercel CLI 68.5.0 and authenticate as `maheshkumarcharan110-cloud`.
+- [x] Create project `self-healing-ai-gitops-platform` under scope `cyber-c03f` on the Hobby plan.
+- [x] Set Root Directory `app`, FastAPI preset, pinned install command, and Python 3.12.
+- [x] Connect GitHub repo `maheshkumarcharan110-cloud/self-healing-ai-gitops-platform` with Production Branch `main`.
+- [x] Set production env vars: `APP_ENVIRONMENT`, `APP_LOG_LEVEL`, `APP_METRICS_ENABLED`, `APP_DOCS_ENABLED`, `APP_DEMO_MODE`, `APP_FAULT_MODE`.
+- [x] Deploy and verify `/health` 200, `/api/info` 200, `/docs` 404, `/metrics` 404 over HTTPS.
+- [x] Confirm no paid add-ons, domain purchase, or DNS change.
+- [ ] Review and merge PR #8 after explicit user approval.
+- [ ] Confirm the first Git-driven production deployment from `main` after merge.
+- [ ] Monitor Hobby-plan function, bandwidth, and build usage.
 
 ### Server and DNS
 
@@ -215,6 +240,8 @@ Use this order. Each item must be checked off only after it succeeds.
 - The ArgoCD admin UI is intentionally not exposed. There is no SSO in this budget configuration.
 - `kubeconform` skips the ServiceMonitor CRD schema because the schema is not bundled locally; CI uses `-ignore-missing-schemas` for the same reason.
 - The cluster issuer email and host remain placeholders until the domain is confirmed.
-- The Vercel API host is configured but not deployed. No public Vercel URL exists
-  yet, and the serverless instance is stateless, so it is not a substitute for
-  the cluster's Prometheus, agent, or GitOps loop.
+- The Vercel API host is deployed on the free Hobby plan and is stateless, so it
+  is not a substitute for the cluster's Prometheus, agent, or GitOps loop. The
+  initial production deployment came from the feature branch; PR #8 is still
+  open. Future `main` deployments depend on the Git integration and the merged
+  configuration.

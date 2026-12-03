@@ -5,11 +5,33 @@ service. Vercel is **not** a replacement for the Kubernetes/GitOps platform: it
 hosts only the stateless public API. The agent, Prometheus, Grafana,
 Alertmanager, ArgoCD, and every Kubernetes component stay in the cluster.
 
-> **Status:** configuration is committed on `feature/vercel-deployment`; the
-> production deployment has **not** been created yet because no Vercel account
-> has been authenticated from this environment. No public URL is claimed here.
-> Record the real URL only after `vercel --prod` succeeds and `/health` returns
-> HTTP 200.
+> **Status:** deployed on the free Vercel Hobby plan and verified on
+> 2026-12-03. Production URL:
+> <https://self-healing-ai-gitops-platform.vercel.app>. Health endpoint:
+> <https://self-healing-ai-gitops-platform.vercel.app/health>.
+>
+> The initial production deployment was created from the
+> `feature/vercel-deployment` working tree with the Vercel CLI. The project is
+> Git-connected to GitHub with Production Branch `main`, so future pushes to
+> `main` deploy automatically. PR #8 remains open and unmerged.
+
+## Deployed project
+
+| Setting | Value |
+| --- | --- |
+| Project | `self-healing-ai-gitops-platform` |
+| Vercel scope | `cyber-c03f` (team Cyber, Hobby plan) |
+| Framework preset | FastAPI |
+| Root Directory | `app` |
+| Install Command | `pip install --no-cache-dir -r requirements.txt` |
+| Python runtime | `3.12.16` (from `.python-version`) |
+| Production branch | `main` |
+| Git repository | `maheshkumarcharan110-cloud/self-healing-ai-gitops-platform` |
+| Production URL | <https://self-healing-ai-gitops-platform.vercel.app> |
+| Deployment ID | `dpl_DJxwFrBqNKboXPi4SBki2X4X3cYT` |
+| Deployment URL | <https://self-healing-ai-gitops-platform-n5986j5rr-cyber-c03f.vercel.app> |
+| Build duration | 25 seconds |
+| Cost | $0; no paid add-ons, domains, or DNS changes |
 
 ## What runs where
 
@@ -124,52 +146,74 @@ npm --version
 npm install -g vercel
 vercel --version
 
-# 3. Authenticate interactively. This opens a browser and stores a token in
-#    ~/.vercel; do not paste the token into chat or commit it.
+# 3. Authenticate interactively. This uses Vercel's device flow and stores a
+#    local CLI token; never paste the token into chat or commit it.
 vercel login
 
-# 4. Deploy from the app directory, which is the Vercel Root Directory.
-cd app
-vercel link          # create/select the project; accept Root Directory "app"
+# 4. Link the repository root to the project. The project's Root Directory is
+#    `app`, so deploy from the repository root, not from `app/`.
+cd /path/to/self-healing-ai-gitops-platform
+vercel link --yes --project self-healing-ai-gitops-platform
 vercel --prod
 ```
 
-Alternatively, import the GitHub repository in the Vercel dashboard, set Root
-Directory to `app`, apply the environment variables above, and let Git
-integrations build each push. Keep production deploys tied to reviewed commits.
+If you deploy from `app/` while the project Root Directory is also `app`,
+Vercel looks for `app/app` and fails with
+`The specified Root Directory "app" does not exist`. Either deploy from the
+repository root (current setup) or set Root Directory to `.` if you deliberately
+want to deploy only the `app/` directory.
+
+Alternatively, use the Vercel dashboard's GitHub integration. This project is
+already connected to
+`maheshkumarcharan110-cloud/self-healing-ai-gitops-platform` with Production
+Branch `main`, Root Directory `app`, and the FastAPI preset. Pushes to `main`
+deploy automatically; PR branches create preview deployments.
 
 The first `vercel --prod` prints the deployment URL. That printed URL is the only
 source of truth; do not guess or reuse an example URL.
 
 ## Verify the deployment
 
+Verified on 2026-12-03 against the production alias:
+
 ```bash
-export VERCEL_URL="https://<actual-project>.vercel.app"
+export VERCEL_URL="https://self-healing-ai-gitops-platform.vercel.app"
 
 curl -i "$VERCEL_URL/health"
 # HTTP/2 200
 # {"status":"healthy"}
 
 curl -i "$VERCEL_URL/api/info"
-# HTTP/2 200, includes service, version, environment=production
+# HTTP/2 200
+# {"service":"self-healing-demo-api","version":"1.0.0",
+#  "environment":"production","status":"ok","python_version":"3.12.16",
+#  "features":{"metrics":false,"docs":false,"demo_fault_mode":"disabled"}}
 
-curl -i "$VERCEL_URL/docs"        # expected 404 (docs disabled)
-curl -i "$VERCEL_URL/metrics"     # expected 404 (metrics disabled)
+curl -i "$VERCEL_URL/docs"        # 404 (docs disabled)
+curl -i "$VERCEL_URL/metrics"     # 404 (metrics disabled)
 ```
+
+The response also includes HSTS (`strict-transport-security`) and the
+application's security headers (`x-content-type-options`, `x-frame-options`,
+`referrer-policy`, `permissions-policy`, `cross-origin-opener-policy`) plus
+`x-request-id` and `x-response-time-ms`.
 
 Check build and runtime logs:
 
 ```bash
-vercel logs "$VERCEL_URL"
+vercel logs --deployment self-healing-ai-gitops-platform.vercel.app
 ```
 
-Confirm there are no import errors, no missing-module errors, and no unexpected
-warnings about the Python version or dependency installation.
+The production logs showed `application starting` with
+`environment=production` and `fault_mode=disabled`, structured JSON request
+records for `/health`, `/api/info`, `/docs`, and `/metrics`, and no import,
+dependency, or startup errors.
 
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
+| `Root Directory "app" does not exist` | Deployed from `app/` while Root Directory is also `app` | Deploy from the repository root, or set Root Directory to `.` if deploying only `app/`. |
 | Build fails resolving dependencies | Vercel used `pyproject.toml` ranges instead of the pins | Confirm `app/vercel.json` `installCommand` is present and Root Directory is `app`. |
 | `No entrypoint found` | Wrong Root Directory or entrypoint | Set Root Directory to `app`; confirm `[tool.vercel] entrypoint = "src.main:app"`. |
 | `ModuleNotFoundError: src` | Deployed from the repository root | Root Directory must be `app`, not the repository root. |
@@ -177,6 +221,24 @@ warnings about the Python version or dependency installation.
 | `/metrics` returns 404 | Expected in production | `APP_METRICS_ENABLED=false`; scrape the Kubernetes deployment instead. |
 | Python version mismatch | Unsupported or missing pin | Keep `app/.python-version` at `3.12` and `requires-python = ">=3.12"`. |
 | Wrong URL tested | Preview vs production | Use the URL printed by `vercel --prod`. |
+
+## Free-plan limits
+
+This deployment uses the **Hobby plan only**. No Pro/Enterprise upgrade, paid
+add-on, domain purchase, or DNS change was made. Monitor the project's usage in
+the Vercel dashboard and keep these constraints in mind:
+
+- Hobby includes a monthly allowance for function invocations, bandwidth, and
+  build minutes. Check the current limits and usage in the dashboard; do not
+  assume a feature is free.
+- Commercial use may require a paid plan under Vercel's terms. This project is a
+  personal portfolio/demo deployment.
+- Serverless functions have execution-duration and payload limits; the API is
+  intentionally small and stateless.
+- Preview deployments may be protected by Vercel Authentication. The production
+  alias is the public endpoint verified above.
+- If usage approaches a limit, reduce traffic or disable the Vercel host; the
+  Kubernetes platform is unaffected.
 
 ## Limitations
 
