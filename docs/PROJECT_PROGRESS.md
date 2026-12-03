@@ -94,7 +94,7 @@ cert-manager, Prometheus, Alertmanager, and Grafana stay in the cluster.
 | Vercel configuration | DONE (local) | `app/vercel.json`, `app/.python-version` (3.12), `app/.vercelignore`, `[tool.vercel] entrypoint = "src.main:app"`. |
 | Config and production-route tests | DONE (local) | 5 tests cover JSON validity, Python pin, entrypoint import, and production `/health` with `/docs` and `/metrics` returning 404. |
 | Documentation | DONE | [vercel-deployment.md](vercel-deployment.md), README, architecture, and this file. |
-| Branch and PR | IMPLEMENTED | Branch `feature/vercel-deployment`; PR and CI status recorded after push. |
+| Branch and PR | DONE | Branch `feature/vercel-deployment`, PR #8; CI 7/7 green. Not merged pending explicit approval. |
 | Production deployment | BLOCKED | No Vercel CLI, Node/npm, `~/.vercel` credentials, or `VERCEL_TOKEN` on this host. Requires interactive `vercel login` and user authorization. |
 | Public URL and `/health` verification | BLOCKED | Depends on the deployment above; no URL is claimed until it is returned by Vercel. |
 
