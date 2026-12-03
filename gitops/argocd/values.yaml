@@ -1,0 +1,97 @@
+# ArgoCD Helm values (chart argo-cd 7.7.0).
+# ArgoCD is an admin interface: it is NOT exposed through an Ingress. Reach the
+# UI/API with an SSH tunnel or VPN:
+#   kubectl -n argocd port-forward svc/argocd-server 8080:443
+# The server runs behind Traefik and terminates TLS at the ingress layer only
+# when a domain is explicitly configured. Keeping ingress disabled avoids
+# exposing an unauthenticated admin surface.
+global:
+  domain: argocd.example.invalid # DOMAIN_NAME_PLACEHOLDER; not used while ingress is off
+
+configs:
+  params:
+    server.insecure: true # TLS is terminated by Traefik for the app, not ArgoCD
+  cm:
+    url: https://argocd.example.invalid # DOMAIN_NAME_PLACEHOLDER
+    application.instanceLabelKey: argocd.argoproj.io/instance
+    timeout.reconciliation: 180s
+
+server:
+  replicas: 1
+  service:
+    type: ClusterIP
+  ingress:
+    enabled: false
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+      additionalLabels:
+        release: kube-prometheus-stack
+
+controller:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+      additionalLabels:
+        release: kube-prometheus-stack
+
+repoServer:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+      additionalLabels:
+        release: kube-prometheus-stack
+
+redis:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+      additionalLabels:
+        release: kube-prometheus-stack
+
+# Single-node, unprivileged demo: no SSO, no ApplicationSet controller, no
+# notification controller. Add them only when the operational need is real.
+dex:
+  enabled: false
+applicationSet:
+  enabled: false
+notifications:
+  enabled: false
+
+# No external Redis/HA. Keep the bundled Redis for a single-node install.
+redis-ha:
+  enabled: false

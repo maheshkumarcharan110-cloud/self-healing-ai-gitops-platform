@@ -1,0 +1,38 @@
+# Checkov configuration for local runs and CI.
+# Usage: checkov --config-file security/checkov/.checkov.yaml
+directory:
+  - .
+framework:
+  - kubernetes
+  - helm
+  - dockerfile
+  - github_actions
+skip-path:
+  - app/.venv
+  - ai-agent/.venv
+  - .git
+  - rendered
+  - security/kyverno/tests
+  # Grafana dashboard JSON is not a Kubernetes manifest.
+  - monitoring/grafana/dashboards
+compact: true
+quiet: true
+# Skips must be justified in the comment beside each ID. Prefer fixing the
+# manifest or adding an inline `#checkov:skip=<ID>:<reason>` comment.
+skip-check:
+  # Images are pinned by digest in production values. IfNotPresent avoids
+  # needless registry round-trips once the digest is immutable.
+  - CKV_K8S_15
+  # Helm templates intentionally omit metadata.namespace; ArgoCD supplies the
+  # destination namespace and `helm template --namespace` sets it at render time.
+  - CKV_K8S_21
+  # Chart defaults are bootstrapped by tag; the publish workflow injects a
+  # verified digest into gitops/environments/production/*-values.yaml.
+  - CKV_K8S_43
+  # The agent reads credentials from a Kubernetes Secret via env vars because
+  # the GitHub/LLM SDKs expect them there. The pod is single-tenant, non-root,
+  # read-only, and never logs secret values.
+  - CKV_K8S_35
+  # The agent's service account token is required to read pods, events, and logs
+  # in the demo-app namespace. The app service account does not mount a token.
+  - CKV_K8S_38

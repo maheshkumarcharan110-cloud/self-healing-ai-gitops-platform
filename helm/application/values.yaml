@@ -1,0 +1,128 @@
+# Default values for the demo application.
+#
+# Production uses gitops/environments/production/app-values.yaml, which pins the
+# image by digest after the publish workflow runs.
+
+replicaCount: 2
+
+image:
+  repository: ghcr.io/maheshkumarcharan110-cloud/self-healing-ai-gitops-platform/app
+  # CI replaces tag/digest after publishing. Never use "latest".
+  tag: "bootstrap"
+  digest: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+  automountServiceAccountToken: false
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  privileged: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  capabilities:
+    drop: ["ALL"]
+  seccompProfile:
+    type: RuntimeDefault
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+
+ingress:
+  enabled: true
+  className: traefik
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  # Replace with the confirmed Cloudflare-managed domain before deployment.
+  host: app.example.invalid
+  path: /
+  pathType: Prefix
+  tls:
+    enabled: true
+    secretName: demo-api-tls
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+probes:
+  startup:
+    enabled: true
+    periodSeconds: 2
+    timeoutSeconds: 2
+    failureThreshold: 30
+  readiness:
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
+  liveness:
+    initialDelaySeconds: 10
+    periodSeconds: 15
+    timeoutSeconds: 2
+    failureThreshold: 3
+
+env:
+  APP_ENVIRONMENT: production
+  APP_LOG_LEVEL: INFO
+  APP_METRICS_ENABLED: "true"
+  APP_DOCS_ENABLED: "false"
+  APP_DEMO_MODE: "false"
+  APP_FAULT_MODE: none
+  APP_FAULT_AFTER_REQUESTS: "5"
+  APP_MEMORY_LEAK_MB_PER_TICK: "8"
+
+extraEnv: []
+envFrom: []
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+networkPolicy:
+  enabled: true
+  # Namespaces allowed to reach the application port. Traefik runs in kube-system
+  # on k3s; Prometheus runs in monitoring.
+  ingressNamespaces:
+    - kube-system
+    - monitoring
+  allowDnsEgress: true
+
+serviceMonitor:
+  enabled: true
+  interval: 30s
+  scrapeTimeout: 10s
+  labels:
+    release: kube-prometheus-stack
+
+topologySpreadConstraints: []
+nodeSelector: {}
+tolerations: []
+affinity: {}
+terminationGracePeriodSeconds: 30

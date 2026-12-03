@@ -1,0 +1,208 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Least privilege by default; jobs opt into anything extra.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  HELM_VERSION: "v3.16.4"
+  KUBECONFORM_VERSION: "v0.6.7"
+  KYVERNO_VERSION: "v1.20.0"
+  ACTIONLINT_VERSION: "1.7.7"
+  GITLEAKS_VERSION: "8.28.0"
+  HADOLINT_VERSION: "2.12.0"
+
+jobs:
+  app:
+    name: App - lint, types, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            app/requirements.txt
+            app/requirements-dev.txt
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Ruff
+        run: ruff check .
+      - name: Mypy (strict)
+        run: mypy src
+      - name: Pytest with coverage
+        run: pytest --cov=src --cov-report=term-missing --cov-fail-under=80
+
+  agent:
+    name: Agent - lint, types, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ai-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            ai-agent/requirements.txt
+            ai-agent/requirements-dev.txt
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Ruff
+        run: ruff check .
+      - name: Mypy (strict)
+        run: mypy src
+      - name: Pytest with coverage
+        run: pytest --cov=src --cov-report=term-missing --cov-fail-under=70
+
+  manifests:
+    name: Helm + Kubernetes + Kyverno
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - name: Install kubeconform and Kyverno CLI
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/bin"
+          curl -fsSL "https://github.com/kyverno/kyverno/releases/download/${KYVERNO_VERSION}/kyverno-cli_${KYVERNO_VERSION}_linux_x86_64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Helm lint
+        run: |
+          helm lint helm/application
+          helm lint helm/ai-agent
+      - name: Render and validate manifests
+        run: |
+          set -euo pipefail
+          mkdir -p rendered
+          helm template demo-app helm/application \
+            -f gitops/environments/production/app-values.yaml --namespace demo-app > rendered/app.yaml
+          helm template ai-agent helm/ai-agent \
+            -f gitops/environments/production/agent-values.yaml --namespace ai-agent > rendered/agent.yaml
+          kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.31.0 \
+            rendered/app.yaml rendered/agent.yaml
+          kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.31.0 \
+            kubernetes/namespaces/namespaces.yaml kubernetes/policies/*.yaml monitoring/manifests/*.yaml
+      - name: Kyverno policy tests
+        run: kyverno test security/kyverno/tests --detailed-results
+
+  security:
+    name: Security scans
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy config scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: .
+          trivy-config: security/trivy/trivy.yaml
+          exit-code: "1"
+      - name: Trivy secret scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret
+          trivy-config: security/trivy/trivy.yaml
+          exit-code: "1"
+      - name: Install hadolint
+        run: |
+          curl -fsSL "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-Linux-x86_64" \
+            -o "$RUNNER_TEMP/bin-hadolint"
+          chmod +x "$RUNNER_TEMP/bin-hadolint"
+          sudo mv "$RUNNER_TEMP/bin-hadolint" /usr/local/bin/hadolint
+      - name: Hadolint
+        run: hadolint app/Dockerfile ai-agent/Dockerfile
+      - name: Checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          config_file: security/checkov/.checkov.yaml
+          framework: kubernetes,helm,dockerfile,github_actions
+          output_format: cli
+          soft_fail: false
+          quiet: true
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: gitleaks
+        run: gitleaks detect --source . --config .gitleaks.toml --redact --verbose --exit-code 1
+
+  workflow-lint:
+    name: Workflow lint (actionlint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install actionlint
+        run: |
+          curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" actionlint
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: actionlint
+        run: actionlint -color
+
+  docker-build:
+    name: Container build (no push)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build app image
+        uses: docker/build-push-action@v6
+        with:
+          context: app
+          push: false
+          load: false
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,mode=max,scope=app
+      - name: Build agent image
+        uses: docker/build-push-action@v6
+        with:
+          context: ai-agent
+          push: false
+          load: false
+          cache-from: type=gha,scope=agent
+          cache-to: type=gha,mode=max,scope=agent

@@ -1,0 +1,11 @@
+# Hadolint configuration for both Dockerfiles.
+failure-threshold: warning
+trustedRegistries:
+  - docker.io
+  - ghcr.io
+  - mirror.gcr.io
+ignored:
+  # DL3008: apt package pinning - neither image installs OS packages.
+  - DL3008
+  # DL3013: pip pinning - dependencies are pinned in requirements.txt.
+  - DL3013

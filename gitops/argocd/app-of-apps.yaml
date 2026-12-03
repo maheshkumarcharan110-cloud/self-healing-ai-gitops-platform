@@ -1,0 +1,35 @@
+# Root Application (app-of-apps). Apply this once after ArgoCD is installed:
+#   kubectl apply -f gitops/argocd/app-of-apps.yaml
+#
+# All other Applications live in gitops/applications/ and are managed by this
+# root Application. Git remains the only source of desired state.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: self-healing-root
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/maheshkumarcharan110-cloud/self-healing-ai-gitops-platform.git
+    targetRevision: main
+    path: gitops/applications
+    directory:
+      recurse: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

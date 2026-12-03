@@ -1,0 +1,131 @@
+name: Scheduled security scan
+
+on:
+  schedule:
+    # Every Monday at 03:17 UTC.
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  filesystem:
+    name: Filesystem and dependency scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          trivy-config: security/trivy/trivy.yaml
+          format: sarif
+          output: trivy-fs.sarif
+          exit-code: "0"
+      - name: Upload Trivy SARIF
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-fs.sarif
+          category: trivy-fs
+
+  images:
+    name: Published image scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Resolve pinned digests
+        id: digests
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import re
+          from pathlib import Path
+
+          for name, path in {
+              "app": "gitops/environments/production/app-values.yaml",
+              "agent": "gitops/environments/production/agent-values.yaml",
+          }.items():
+              text = Path(path).read_text(encoding="utf-8")
+              digest = re.search(r'(?m)^  digest: "?([^"\n]*)"?', text)
+              print(f"{name}={digest.group(1) if digest else ''}")
+          PY
+      - name: Scan app image
+        if: steps.digests.outputs.app != ''
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ghcr.io/${{ github.repository }}/app@${{ steps.digests.outputs.app }}
+          format: sarif
+          output: trivy-app.sarif
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+      - name: Scan agent image
+        if: steps.digests.outputs.agent != ''
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ghcr.io/${{ github.repository }}/ai-agent@${{ steps.digests.outputs.agent }}
+          format: sarif
+          output: trivy-agent.sarif
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+      - name: Upload app SARIF
+        if: steps.digests.outputs.app != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-app.sarif
+          category: trivy-app-image
+      - name: Upload agent SARIF
+        if: steps.digests.outputs.agent != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-agent.sarif
+          category: trivy-agent-image
+
+  source:
+    name: Source policy and secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          config_file: security/checkov/.checkov.yaml
+          framework: kubernetes,helm,dockerfile,github_actions
+          output_format: sarif
+          output_file_path: checkov.sarif
+          soft_fail: true
+      - name: Upload Checkov SARIF
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: checkov.sarif
+          category: checkov
+      - name: Install gitleaks
+        run: |
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: gitleaks
+        run: gitleaks detect --source . --config .gitleaks.toml --redact --verbose --exit-code 1

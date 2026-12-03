@@ -1,0 +1,24 @@
+# Trivy configuration shared by local runs and CI.
+# Usage:
+#   trivy config --config security/trivy/trivy.yaml .
+#   trivy fs --config security/trivy/trivy.yaml --scanners secret .
+severity:
+  - HIGH
+  - CRITICAL
+exit-code: 1
+scan:
+  # Never scan installed dependencies or git internals.
+  skip-dirs:
+    - app/.venv
+    - ai-agent/.venv
+    - .git
+    - node_modules
+    - .pytest_cache
+    - .mypy_cache
+    - .ruff_cache
+  # The Kyverno fixtures are intentionally insecure resources used to prove that
+  # the policies reject them. They are not deployable manifests.
+  skip-files:
+    - "security/kyverno/tests/bad-*.yaml"
+misconfiguration:
+  include-non-failures: false

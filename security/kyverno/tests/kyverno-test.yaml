@@ -1,0 +1,99 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: self-healing-security-policies
+policies:
+  - ../../../kubernetes/policies/disallow-privileged.yaml
+  - ../../../kubernetes/policies/require-non-root.yaml
+  - ../../../kubernetes/policies/require-resource-limits.yaml
+  - ../../../kubernetes/policies/restrict-image-registries.yaml
+  - ../../../kubernetes/policies/disallow-host-access.yaml
+  - ../../../kubernetes/policies/require-seccomp.yaml
+  - ../../../kubernetes/policies/require-readonly-rootfs.yaml
+  - ../../../kubernetes/policies/disallow-latest-tag.yaml
+resources:
+  - good-pod.yaml
+  - bad-privileged.yaml
+  - bad-latest.yaml
+  - bad-limits.yaml
+  - bad-host-access.yaml
+  - bad-seccomp.yaml
+  - bad-registry.yaml
+results:
+  - policy: disallow-privileged-containers
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [good-pod]
+    result: pass
+  - policy: disallow-privileged-containers
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [bad-privileged]
+    result: fail
+
+  - policy: require-run-as-non-root
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [good-pod]
+    result: pass
+
+  - policy: require-resource-limits
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [good-pod]
+    result: pass
+  - policy: require-resource-limits
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [bad-limits]
+    result: fail
+
+  - policy: restrict-image-registries
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [good-pod]
+    result: pass
+  - policy: restrict-image-registries
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [bad-unapproved-registry]
+    result: fail
+
+  - policy: disallow-host-access
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [good-pod]
+    result: pass
+  - policy: disallow-host-access
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [bad-host-access]
+    result: fail
+
+  - policy: require-seccomp-runtime-default
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [good-pod]
+    result: pass
+  - policy: require-seccomp-runtime-default
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [bad-seccomp]
+    result: fail
+
+  - policy: require-read-only-root-filesystem
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [good-pod]
+    result: pass
+
+  - policy: disallow-latest-tag
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [good-pod]
+    result: pass
+  - policy: disallow-latest-tag
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [bad-latest]
+    result: fail

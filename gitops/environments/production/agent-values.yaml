@@ -1,0 +1,87 @@
+# Production values for the AI incident agent.
+#
+# Required out-of-band secret in the ai-agent namespace:
+#   kubectl -n ai-agent create secret generic ai-agent-secrets \
+#     --from-literal=github-token=... \
+#     --from-literal=llm-api-key=... \
+#     --from-literal=webhook-token=...
+#
+# human approval is mandatory: the agent never merges its own PRs.
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/maheshkumarcharan110-cloud/self-healing-ai-gitops-platform/ai-agent
+  tag: "bootstrap"
+  digest: ""
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  name: ai-agent
+
+rbac:
+  create: true
+  watchNamespace: demo-app
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+probes:
+  readiness:
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
+  liveness:
+    initialDelaySeconds: 10
+    periodSeconds: 20
+    timeoutSeconds: 2
+    failureThreshold: 3
+
+env:
+  AGENT_ENVIRONMENT: production
+  AGENT_LOG_LEVEL: INFO
+  # Set to "true" to disable all Git writes while testing the deployment.
+  AGENT_DRY_RUN: "false"
+  AGENT_WEBHOOK_AUTH_REQUIRED: "true"
+  AGENT_NAMESPACE: demo-app
+  AGENT_KUBERNETES_IN_CLUSTER: "true"
+  AGENT_GITHUB_REPOSITORY: maheshkumarcharan110-cloud/self-healing-ai-gitops-platform
+  AGENT_GITHUB_BASE_BRANCH: main
+  AGENT_GITHUB_API_URL: https://api.github.com
+  AGENT_ALLOWED_PATHS: helm/,gitops/environments/
+  AGENT_VALUES_FILE: gitops/environments/production/app-values.yaml
+  AGENT_GIT_REPO_PATH: /app
+  AGENT_PROMETHEUS_ENABLED: "true"
+  AGENT_PROMETHEUS_URL: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+  AGENT_LLM_PROVIDER: none # set to openai-compatible to enable an external LLM
+  AGENT_LLM_BASE_URL: ""
+  AGENT_LLM_MODEL: ""
+  AGENT_AUDIT_LOG_PATH: /app/audit/incidents.jsonl
+  AGENT_REPORT_DIR: /app/incidents
+  AGENT_DEDUPE_TTL_SECONDS: "900"
+
+existingSecret: ai-agent-secrets
+optionalSecretKeys: true
+
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: local-path
+
+networkPolicy:
+  enabled: true
+  ingressNamespaces:
+    - monitoring
+  allowDnsEgress: true
+  allowKubernetesApi: true
+  allowHttpsEgress: true
+
+serviceMonitor:
+  enabled: true

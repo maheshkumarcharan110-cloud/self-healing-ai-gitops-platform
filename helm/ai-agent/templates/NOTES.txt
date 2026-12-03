@@ -1,0 +1,13 @@
+AI incident agent deployed: {{ include "ai-agent.fullname" . }}
+
+The API is internal only. Access it through a private tunnel:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "ai-agent.fullname" . }} 8080:{{ .Values.service.port }}
+
+Secrets required by the deployment (create out-of-band):
+  kubectl -n {{ .Release.Namespace }} create secret generic {{ .Values.existingSecret }} \
+    --from-literal=github-token=... \
+    --from-literal=llm-api-key=... \
+    --from-literal=webhook-token=...
+
+The agent never merges pull requests and never mutates cluster resources.

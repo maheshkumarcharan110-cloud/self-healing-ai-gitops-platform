@@ -1,0 +1,131 @@
+# Defaults are intentionally safe: dry-run enabled, no LLM, no token mounted.
+# Production overrides live in gitops/environments/production/agent-values.yaml.
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/maheshkumarcharan110-cloud/self-healing-ai-gitops-platform/ai-agent
+  tag: "bootstrap"
+  digest: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  name: "ai-agent"
+  annotations: {}
+
+rbac:
+  create: true
+  watchNamespace: demo-app
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  privileged: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  capabilities:
+    drop: ["ALL"]
+  seccompProfile:
+    type: RuntimeDefault
+
+service:
+  type: ClusterIP
+  port: 8080
+  targetPort: 8080
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+probes:
+  readiness:
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
+  liveness:
+    initialDelaySeconds: 10
+    periodSeconds: 20
+    timeoutSeconds: 2
+    failureThreshold: 3
+
+env:
+  AGENT_ENVIRONMENT: production
+  AGENT_LOG_LEVEL: INFO
+  AGENT_DRY_RUN: "true"
+  AGENT_WEBHOOK_AUTH_REQUIRED: "true"
+  AGENT_NAMESPACE: demo-app
+  AGENT_KUBERNETES_IN_CLUSTER: "true"
+  AGENT_GITHUB_REPOSITORY: OWNER/REPOSITORY
+  AGENT_GITHUB_BASE_BRANCH: main
+  AGENT_GITHUB_API_URL: https://api.github.com
+  AGENT_ALLOWED_PATHS: helm/,gitops/environments/
+  AGENT_VALUES_FILE: gitops/environments/production/app-values.yaml
+  AGENT_GIT_REPO_PATH: /app
+  AGENT_PROMETHEUS_ENABLED: "true"
+  AGENT_PROMETHEUS_URL: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+  AGENT_LLM_PROVIDER: none
+  AGENT_LLM_BASE_URL: ""
+  AGENT_LLM_MODEL: ""
+  AGENT_AUDIT_LOG_PATH: /app/audit/incidents.jsonl
+  AGENT_REPORT_DIR: /app/incidents
+  AGENT_DEDUPE_TTL_SECONDS: "900"
+
+extraEnv: []
+
+# Secrets are created out-of-band with kubectl; never commit values here.
+existingSecret: ai-agent-secrets
+secretEnv:
+  - name: AGENT_GITHUB_TOKEN
+    key: github-token
+  - name: AGENT_LLM_API_KEY
+    key: llm-api-key
+  - name: AGENT_ALERT_WEBHOOK_TOKEN
+    key: webhook-token
+optionalSecretKeys: true
+
+persistence:
+  enabled: false
+  size: 1Gi
+  storageClass: local-path
+
+networkPolicy:
+  enabled: true
+  ingressNamespaces:
+    - monitoring
+  allowDnsEgress: true
+  allowKubernetesApi: true
+  allowHttpsEgress: true
+
+serviceMonitor:
+  enabled: true
+  interval: 30s
+  scrapeTimeout: 10s
+  labels:
+    release: kube-prometheus-stack
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+terminationGracePeriodSeconds: 30

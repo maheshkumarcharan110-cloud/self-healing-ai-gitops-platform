@@ -1,0 +1,266 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-self-healing-app
+  namespace: monitoring
+  labels:
+    grafana_dashboard: '1'
+    app.kubernetes.io/part-of: self-healing-ai-gitops-platform
+data:
+  self-healing-app.json: "{\n  \"annotations\": {\n    \"list\": [\n      {\n        \"builtIn\": 1,\n        \"datasource\"\
+    : {\n          \"type\": \"grafana\",\n          \"uid\": \"-- Grafana --\"\n        },\n        \"enable\": true,\n \
+    \       \"hide\": true,\n        \"name\": \"Annotations & Alerts\",\n        \"type\": \"dashboard\"\n      }\n    ]\n\
+    \  },\n  \"editable\": true,\n  \"graphTooltip\": 1,\n  \"links\": [],\n  \"panels\": [\n    {\n      \"id\": 1,\n   \
+    \   \"title\": \"Request rate by path\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\":\
+    \ \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"h\": 8,\n        \"w\":\
+    \ 12,\n        \"x\": 0,\n        \"y\": 0\n      },\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"\
+    unit\": \"reqps\",\n          \"custom\": {\n            \"lineWidth\": 2,\n            \"fillOpacity\": 10\n        \
+    \  }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\": true\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n      },\n      \"targets\": [\n        {\n\
+    \          \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n\
+    \          \"expr\": \"sum by (path) (rate(demo_http_requests_total[5m]))\",\n          \"legendFormat\": \"{{path}}\"\
+    ,\n          \"refId\": \"A\",\n          \"instant\": false\n        }\n      ]\n    },\n    {\n      \"id\": 2,\n  \
+    \    \"title\": \"5xx error ratio\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"h\": 8,\n        \"w\": 12,\n        \"\
+    x\": 12,\n        \"y\": 0\n      },\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"percentunit\"\
+    ,\n          \"custom\": {\n            \"lineWidth\": 2,\n            \"fillOpacity\": 10\n          }\n        },\n\
+    \        \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\": \"list\"\
+    ,\n          \"placement\": \"bottom\",\n          \"showLegend\": true\n        },\n        \"tooltip\": {\n        \
+    \  \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n      },\n      \"targets\": [\n        {\n       \
+    \   \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n    \
+    \      \"expr\": \"sum(rate(demo_http_requests_total{status=~\\\"5..\\\"}[5m])) / clamp_min(sum(rate(demo_http_requests_total[5m])),\
+    \ 0.001)\",\n          \"legendFormat\": \"5xx ratio\",\n          \"refId\": \"A\",\n          \"instant\": false\n \
+    \       }\n      ]\n    },\n    {\n      \"id\": 3,\n      \"title\": \"p95 latency\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"h\": 8,\n        \"w\": 12,\n        \"x\": 0,\n        \"y\": 8\n      },\n      \"fieldConfig\": {\n\
+    \        \"defaults\": {\n          \"unit\": \"s\",\n          \"custom\": {\n            \"lineWidth\": 2,\n       \
+    \     \"fillOpacity\": 10\n          }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n      \
+    \  \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\"\
+    : true\n        },\n        \"tooltip\": {\n          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n\
+    \      },\n      \"targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n     \
+    \       \"uid\": \"prometheus\"\n          },\n          \"expr\": \"histogram_quantile(0.95, sum(rate(demo_http_request_duration_seconds_bucket[5m]))\
+    \ by (le))\",\n          \"legendFormat\": \"p95\",\n          \"refId\": \"A\",\n          \"instant\": false\n     \
+    \   }\n      ]\n    },\n    {\n      \"id\": 4,\n      \"title\": \"Requests in flight\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"h\": 8,\n        \"w\": 12,\n        \"x\": 12,\n        \"y\": 8\n      },\n      \"fieldConfig\": {\n\
+    \        \"defaults\": {\n          \"unit\": \"short\",\n          \"custom\": {\n            \"lineWidth\": 2,\n   \
+    \         \"fillOpacity\": 10\n          }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n  \
+    \      \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\"\
+    : true\n        },\n        \"tooltip\": {\n          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n\
+    \      },\n      \"targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n     \
+    \       \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum(demo_http_requests_in_progress)\",\n        \
+    \  \"legendFormat\": \"in flight\",\n          \"refId\": \"A\",\n          \"instant\": false\n        }\n      ]\n \
+    \   },\n    {\n      \"id\": 5,\n      \"title\": \"Available replicas\",\n      \"type\": \"timeseries\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"h\"\
+    : 8,\n        \"w\": 12,\n        \"x\": 0,\n        \"y\": 16\n      },\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"short\",\n          \"custom\": {\n            \"lineWidth\": 2,\n            \"fillOpacity\"\
+    : 10\n          }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n    \
+    \      \"displayMode\": \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\": true\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n      },\n      \"\
+    targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\
+    \n          },\n          \"expr\": \"kube_deployment_status_replicas_available{namespace=\\\"demo-app\\\"}\",\n     \
+    \     \"legendFormat\": \"{{deployment}}\",\n          \"refId\": \"A\",\n          \"instant\": false\n        }\n  \
+    \    ]\n    },\n    {\n      \"id\": 6,\n      \"title\": \"Container restarts (15m)\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"h\": 8,\n        \"w\": 12,\n        \"x\": 12,\n        \"y\": 16\n      },\n      \"fieldConfig\": {\n\
+    \        \"defaults\": {\n          \"unit\": \"short\",\n          \"custom\": {\n            \"lineWidth\": 2,\n   \
+    \         \"fillOpacity\": 10\n          }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n  \
+    \      \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\"\
+    : true\n        },\n        \"tooltip\": {\n          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n\
+    \      },\n      \"targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n     \
+    \       \"uid\": \"prometheus\"\n          },\n          \"expr\": \"increase(kube_pod_container_status_restarts_total{namespace=\\\
+    \"demo-app\\\"}[15m])\",\n          \"legendFormat\": \"{{pod}}/{{container}}\",\n          \"refId\": \"A\",\n      \
+    \    \"instant\": false\n        }\n      ]\n    },\n    {\n      \"id\": 7,\n      \"title\": \"Memory working set\"\
+    ,\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
+    \n      },\n      \"gridPos\": {\n        \"h\": 8,\n        \"w\": 12,\n        \"x\": 0,\n        \"y\": 24\n      },\n\
+    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"bytes\",\n          \"custom\": {\n        \
+    \    \"lineWidth\": 2,\n            \"fillOpacity\": 10\n          }\n        },\n        \"overrides\": []\n      },\n\
+    \      \"options\": {\n        \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\
+    ,\n          \"showLegend\": true\n        },\n        \"tooltip\": {\n          \"mode\": \"single\",\n          \"sort\"\
+    : \"none\"\n        }\n      },\n      \"targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"\
+    prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum by (pod) (container_memory_working_set_bytes{namespace=\\\
+    \"demo-app\\\",container!=\\\"\\\"})\",\n          \"legendFormat\": \"{{pod}}\",\n          \"refId\": \"A\",\n     \
+    \     \"instant\": false\n        }\n      ]\n    },\n    {\n      \"id\": 8,\n      \"title\": \"CPU usage (cores)\"\
+    ,\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
+    \n      },\n      \"gridPos\": {\n        \"h\": 8,\n        \"w\": 12,\n        \"x\": 12,\n        \"y\": 24\n     \
+    \ },\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\",\n          \"custom\": {\n   \
+    \         \"lineWidth\": 2,\n            \"fillOpacity\": 10\n          }\n        },\n        \"overrides\": []\n   \
+    \   },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"\
+    bottom\",\n          \"showLegend\": true\n        },\n        \"tooltip\": {\n          \"mode\": \"single\",\n     \
+    \     \"sort\": \"none\"\n        }\n      },\n      \"targets\": [\n        {\n          \"datasource\": {\n        \
+    \    \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum(rate(container_cpu_usage_seconds_total{namespace=\\\
+    \"demo-app\\\",container!=\\\"\\\"}[5m])) by (pod)\",\n          \"legendFormat\": \"{{pod}}\",\n          \"refId\":\
+    \ \"A\",\n          \"instant\": false\n        }\n      ]\n    },\n    {\n      \"id\": 9,\n      \"title\": \"Scrape\
+    \ target up\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"\
+    uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"h\": 6,\n        \"w\": 24,\n        \"x\": 0,\n    \
+    \    \"y\": 32\n      },\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\",\n        \
+    \  \"custom\": {\n            \"lineWidth\": 2,\n            \"fillOpacity\": 10\n          }\n        },\n        \"\
+    overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\": \"list\",\n       \
+    \   \"placement\": \"bottom\",\n          \"showLegend\": true\n        },\n        \"tooltip\": {\n          \"mode\"\
+    : \"single\",\n          \"sort\": \"none\"\n        }\n      },\n      \"targets\": [\n        {\n          \"datasource\"\
+    : {\n            \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"\
+    up{namespace=\\\"demo-app\\\"}\",\n          \"legendFormat\": \"{{pod}}\",\n          \"refId\": \"A\",\n          \"\
+    instant\": false\n        }\n      ]\n    }\n  ],\n  \"refresh\": \"30s\",\n  \"schemaVersion\": 39,\n  \"tags\": [\n\
+    \    \"self-healing\",\n    \"application\"\n  ],\n  \"templating\": {\n    \"list\": []\n  },\n  \"time\": {\n    \"\
+    from\": \"now-6h\",\n    \"to\": \"now\"\n  },\n  \"timezone\": \"browser\",\n  \"title\": \"Self-Healing App \\u2014\
+    \ Performance & Health\",\n  \"uid\": \"self-healing-app\",\n  \"version\": 1\n}\n"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-self-healing-ai-agent
+  namespace: monitoring
+  labels:
+    grafana_dashboard: '1'
+    app.kubernetes.io/part-of: self-healing-ai-gitops-platform
+data:
+  self-healing-ai-agent.json: "{\n  \"annotations\": {\n    \"list\": [\n      {\n        \"builtIn\": 1,\n        \"datasource\"\
+    : {\n          \"type\": \"grafana\",\n          \"uid\": \"-- Grafana --\"\n        },\n        \"enable\": true,\n \
+    \       \"hide\": true,\n        \"name\": \"Annotations & Alerts\",\n        \"type\": \"dashboard\"\n      }\n    ]\n\
+    \  },\n  \"editable\": true,\n  \"graphTooltip\": 1,\n  \"links\": [],\n  \"panels\": [\n    {\n      \"id\": 10,\n  \
+    \    \"title\": \"Incidents by type\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\": \"\
+    prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"h\": 8,\n        \"w\": 12,\n\
+    \        \"x\": 0,\n        \"y\": 0\n      },\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\"\
+    : \"short\",\n          \"custom\": {\n            \"lineWidth\": 2,\n            \"fillOpacity\": 10\n          }\n \
+    \       },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\": true\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n      },\n      \"targets\": [\n        {\n\
+    \          \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n\
+    \          \"expr\": \"sum by (incident_type, status) (rate(ai_agent_incidents_total[15m]))\",\n          \"legendFormat\"\
+    : \"{{incident_type}} / {{status}}\",\n          \"refId\": \"A\",\n          \"instant\": false\n        }\n      ]\n\
+    \    },\n    {\n      \"id\": 11,\n      \"title\": \"Diagnoses by source\",\n      \"type\": \"timeseries\",\n      \"\
+    datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n\
+    \        \"h\": 8,\n        \"w\": 12,\n        \"x\": 12,\n        \"y\": 0\n      },\n      \"fieldConfig\": {\n   \
+    \     \"defaults\": {\n          \"unit\": \"short\",\n          \"custom\": {\n            \"lineWidth\": 2,\n      \
+    \      \"fillOpacity\": 10\n          }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n     \
+    \   \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\"\
+    : true\n        },\n        \"tooltip\": {\n          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n\
+    \      },\n      \"targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n     \
+    \       \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum by (source) (rate(ai_agent_diagnoses_total[15m]))\"\
+    ,\n          \"legendFormat\": \"{{source}}\",\n          \"refId\": \"A\",\n          \"instant\": false\n        }\n\
+    \      ]\n    },\n    {\n      \"id\": 12,\n      \"title\": \"Pull request outcomes\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"h\": 8,\n        \"w\": 12,\n        \"x\": 0,\n        \"y\": 8\n      },\n      \"fieldConfig\": {\n\
+    \        \"defaults\": {\n          \"unit\": \"short\",\n          \"custom\": {\n            \"lineWidth\": 2,\n   \
+    \         \"fillOpacity\": 10\n          }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n  \
+    \      \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\"\
+    : true\n        },\n        \"tooltip\": {\n          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n\
+    \      },\n      \"targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n     \
+    \       \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum by (result) (rate(ai_agent_pull_requests_total[1h]))\"\
+    ,\n          \"legendFormat\": \"{{result}}\",\n          \"refId\": \"A\",\n          \"instant\": false\n        }\n\
+    \      ]\n    },\n    {\n      \"id\": 13,\n      \"title\": \"Processing time p95\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"h\": 8,\n        \"w\": 12,\n        \"x\": 12,\n        \"y\": 8\n      },\n      \"fieldConfig\": {\n\
+    \        \"defaults\": {\n          \"unit\": \"s\",\n          \"custom\": {\n            \"lineWidth\": 2,\n       \
+    \     \"fillOpacity\": 10\n          }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n      \
+    \  \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\"\
+    : true\n        },\n        \"tooltip\": {\n          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n\
+    \      },\n      \"targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n     \
+    \       \"uid\": \"prometheus\"\n          },\n          \"expr\": \"histogram_quantile(0.95, sum(rate(ai_agent_processing_seconds_bucket[15m]))\
+    \ by (le))\",\n          \"legendFormat\": \"p95\",\n          \"refId\": \"A\",\n          \"instant\": false\n     \
+    \   }\n      ]\n    },\n    {\n      \"id\": 14,\n      \"title\": \"Incident volume (1h)\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"h\": 8,\n        \"w\": 12,\n        \"x\": 0,\n        \"y\": 16\n      },\n      \"fieldConfig\": {\n\
+    \        \"defaults\": {\n          \"unit\": \"short\",\n          \"custom\": {\n            \"lineWidth\": 2,\n   \
+    \         \"fillOpacity\": 10\n          }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n  \
+    \      \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\"\
+    : true\n        },\n        \"tooltip\": {\n          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n\
+    \      },\n      \"targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n     \
+    \       \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum(increase(ai_agent_incidents_total[1h]))\",\n\
+    \          \"legendFormat\": \"incidents\",\n          \"refId\": \"A\",\n          \"instant\": false\n        }\n  \
+    \    ]\n    },\n    {\n      \"id\": 15,\n      \"title\": \"Manual reviews (1h)\",\n      \"type\": \"timeseries\",\n\
+    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"h\": 8,\n        \"w\": 12,\n        \"x\": 12,\n        \"y\": 16\n      },\n      \"fieldConfig\": {\n\
+    \        \"defaults\": {\n          \"unit\": \"short\",\n          \"custom\": {\n            \"lineWidth\": 2,\n   \
+    \         \"fillOpacity\": 10\n          }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n  \
+    \      \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\"\
+    : true\n        },\n        \"tooltip\": {\n          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n\
+    \      },\n      \"targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n     \
+    \       \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum(increase(ai_agent_pull_requests_total{result=\\\
+    \"manual_review\\\"}[1h]))\",\n          \"legendFormat\": \"manual\",\n          \"refId\": \"A\",\n          \"instant\"\
+    : false\n        }\n      ]\n    }\n  ],\n  \"refresh\": \"30s\",\n  \"schemaVersion\": 39,\n  \"tags\": [\n    \"self-healing\"\
+    ,\n    \"ai\"\n  ],\n  \"templating\": {\n    \"list\": []\n  },\n  \"time\": {\n    \"from\": \"now-6h\",\n    \"to\"\
+    : \"now\"\n  },\n  \"timezone\": \"browser\",\n  \"title\": \"Self-Healing AI \\u2014 Incident Activity\",\n  \"uid\"\
+    : \"self-healing-ai-agent\",\n  \"version\": 1\n}\n"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-self-healing-delivery
+  namespace: monitoring
+  labels:
+    grafana_dashboard: '1'
+    app.kubernetes.io/part-of: self-healing-ai-gitops-platform
+data:
+  self-healing-delivery.json: "{\n  \"annotations\": {\n    \"list\": [\n      {\n        \"builtIn\": 1,\n        \"datasource\"\
+    : {\n          \"type\": \"grafana\",\n          \"uid\": \"-- Grafana --\"\n        },\n        \"enable\": true,\n \
+    \       \"hide\": true,\n        \"name\": \"Annotations & Alerts\",\n        \"type\": \"dashboard\"\n      }\n    ]\n\
+    \  },\n  \"editable\": true,\n  \"graphTooltip\": 1,\n  \"links\": [],\n  \"panels\": [\n    {\n      \"id\": 16,\n  \
+    \    \"title\": \"ArgoCD applications synced\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"\
+    type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"h\": 8,\n        \"\
+    w\": 12,\n        \"x\": 0,\n        \"y\": 0\n      },\n      \"fieldConfig\": {\n        \"defaults\": {\n         \
+    \ \"unit\": \"short\",\n          \"custom\": {\n            \"lineWidth\": 2,\n            \"fillOpacity\": 10\n    \
+    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\": true\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n      },\n      \"targets\": [\n        {\n\
+    \          \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n\
+    \          \"expr\": \"sum by (name) (argocd_app_info{sync_status=\\\"Synced\\\"})\",\n          \"legendFormat\": \"\
+    {{name}}\",\n          \"refId\": \"A\",\n          \"instant\": false\n        }\n      ]\n    },\n    {\n      \"id\"\
+    : 17,\n      \"title\": \"ArgoCD applications healthy\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n \
+    \       \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"h\": 8,\n\
+    \        \"w\": 12,\n        \"x\": 12,\n        \"y\": 0\n      },\n      \"fieldConfig\": {\n        \"defaults\": {\n\
+    \          \"unit\": \"short\",\n          \"custom\": {\n            \"lineWidth\": 2,\n            \"fillOpacity\":\
+    \ 10\n          }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n    \
+    \      \"displayMode\": \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\": true\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n      },\n      \"\
+    targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\
+    \n          },\n          \"expr\": \"sum by (name) (argocd_app_info{health_status=\\\"Healthy\\\"})\",\n          \"\
+    legendFormat\": \"{{name}}\",\n          \"refId\": \"A\",\n          \"instant\": false\n        }\n      ]\n    },\n\
+    \    {\n      \"id\": 18,\n      \"title\": \"Desired vs available replicas\",\n      \"type\": \"timeseries\",\n    \
+    \  \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"h\": 8,\n        \"w\": 12,\n        \"x\": 0,\n        \"y\": 8\n      },\n      \"fieldConfig\": {\n\
+    \        \"defaults\": {\n          \"unit\": \"short\",\n          \"custom\": {\n            \"lineWidth\": 2,\n   \
+    \         \"fillOpacity\": 10\n          }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n  \
+    \      \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\"\
+    : true\n        },\n        \"tooltip\": {\n          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n\
+    \      },\n      \"targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n     \
+    \       \"uid\": \"prometheus\"\n          },\n          \"expr\": \"kube_deployment_spec_replicas{namespace=~\\\"demo-app|ai-agent\\\
+    \"} or kube_deployment_status_replicas_available{namespace=~\\\"demo-app|ai-agent\\\"}\",\n          \"legendFormat\"\
+    : \"{{namespace}}/{{deployment}}\",\n          \"refId\": \"A\",\n          \"instant\": false\n        }\n      ]\n \
+    \   },\n    {\n      \"id\": 19,\n      \"title\": \"Observed generation lag\",\n      \"type\": \"timeseries\",\n   \
+    \   \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"h\": 8,\n        \"w\": 12,\n        \"x\": 12,\n        \"y\": 8\n      },\n      \"fieldConfig\": {\n\
+    \        \"defaults\": {\n          \"unit\": \"short\",\n          \"custom\": {\n            \"lineWidth\": 2,\n   \
+    \         \"fillOpacity\": 10\n          }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n  \
+    \      \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\"\
+    : true\n        },\n        \"tooltip\": {\n          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n\
+    \      },\n      \"targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n     \
+    \       \"uid\": \"prometheus\"\n          },\n          \"expr\": \"kube_deployment_status_observed_generation{namespace=\\\
+    \"demo-app\\\"} - kube_deployment_metadata_generation{namespace=\\\"demo-app\\\"}\",\n          \"legendFormat\": \"{{deployment}}\"\
+    ,\n          \"refId\": \"A\",\n          \"instant\": false\n        }\n      ]\n    },\n    {\n      \"id\": 20,\n \
+    \     \"title\": \"Restarts across namespaces (1h)\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n    \
+    \    \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"h\": 8,\n \
+    \       \"w\": 12,\n        \"x\": 0,\n        \"y\": 16\n      },\n      \"fieldConfig\": {\n        \"defaults\": {\n\
+    \          \"unit\": \"short\",\n          \"custom\": {\n            \"lineWidth\": 2,\n            \"fillOpacity\":\
+    \ 10\n          }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n    \
+    \      \"displayMode\": \"list\",\n          \"placement\": \"bottom\",\n          \"showLegend\": true\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n      },\n      \"\
+    targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\
+    \n          },\n          \"expr\": \"sum by (namespace) (increase(kube_pod_container_status_restarts_total{namespace=~\\\
+    \"demo-app|ai-agent\\\"}[1h]))\",\n          \"legendFormat\": \"{{namespace}}\",\n          \"refId\": \"A\",\n     \
+    \     \"instant\": false\n        }\n      ]\n    },\n    {\n      \"id\": 21,\n      \"title\": \"Ready pods\",\n   \
+    \   \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
+    \n      },\n      \"gridPos\": {\n        \"h\": 8,\n        \"w\": 12,\n        \"x\": 12,\n        \"y\": 16\n     \
+    \ },\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\",\n          \"custom\": {\n   \
+    \         \"lineWidth\": 2,\n            \"fillOpacity\": 10\n          }\n        },\n        \"overrides\": []\n   \
+    \   },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"\
+    bottom\",\n          \"showLegend\": true\n        },\n        \"tooltip\": {\n          \"mode\": \"single\",\n     \
+    \     \"sort\": \"none\"\n        }\n      },\n      \"targets\": [\n        {\n          \"datasource\": {\n        \
+    \    \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum by (namespace)\
+    \ (kube_pod_status_ready{namespace=~\\\"demo-app|ai-agent\\\",condition=\\\"true\\\"})\",\n          \"legendFormat\"\
+    : \"{{namespace}}\",\n          \"refId\": \"A\",\n          \"instant\": false\n        }\n      ]\n    }\n  ],\n  \"\
+    refresh\": \"30s\",\n  \"schemaVersion\": 39,\n  \"tags\": [\n    \"self-healing\",\n    \"gitops\"\n  ],\n  \"templating\"\
+    : {\n    \"list\": []\n  },\n  \"time\": {\n    \"from\": \"now-6h\",\n    \"to\": \"now\"\n  },\n  \"timezone\": \"browser\"\
+    ,\n  \"title\": \"Self-Healing \\u2014 Delivery & Recovery\",\n  \"uid\": \"self-healing-delivery\",\n  \"version\": 1\n\
+    }\n"

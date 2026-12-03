@@ -1,0 +1,22 @@
+# gitleaks configuration.
+# Run: gitleaks detect --config .gitleaks.toml --source . --redact
+title = "self-healing-ai-gitops-platform"
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documentation placeholders and intentional policy-test credentials"
+paths = [
+  '''security/kyverno/tests/.*''',
+  '''(^|/)\.env\.example$''',
+  '''(^|/)\.venv/.*''',
+]
+regexes = [
+  '''s3cret-token''',
+  '''example\.invalid''',
+  '''OWNER/REPOSITORY''',
+  '''maheshkumarcharan110-cloud''',
+  '''changeme''',
+  '''CHANGEME''',
+  '''placeholder''',
+]

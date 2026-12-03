@@ -1,0 +1,7 @@
+Application deployed: {{ include "application.fullname" . }}
+
+Public URL (once DNS + certificate are configured):
+  https://{{ .Values.ingress.host }}
+
+Administrative interfaces are intentionally not exposed here. Use kubectl
+port-forward or an SSH tunnel for Grafana, ArgoCD, and the AI agent API.

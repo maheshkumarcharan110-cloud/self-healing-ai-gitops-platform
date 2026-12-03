@@ -1,0 +1,78 @@
+# --- Secrets: never commit ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+id_rsa*
+id_ed25519*
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+*.auto.tfvars
+credentials.json
+service-account*.json
+*.secret
+*.secrets
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+*.egg-info/
+pip-wheel-metadata/
+
+# --- Node (tooling only) ---
+node_modules/
+npm-debug.log*
+
+# --- Container / build ---
+.docker/
+*.tar
+*.tar.gz
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+!.vscode/extensions.json
+
+# --- Local runtime output ---
+*.log
+logs/
+tmp/
+docs/screenshots/*.tmp
+audit/*.jsonl
+incidents/
+reports/
+
+# --- Scanner caches/reports (regenerate in CI) ---
+.trivy/
+trivy-results.*
+checkov-results.*
+sbom.*.json
+*.sarif
+
+# --- Generated local artifacts ---
+rendered/
+incident-diagnostics/

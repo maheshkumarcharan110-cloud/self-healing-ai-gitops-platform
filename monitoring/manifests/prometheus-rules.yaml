@@ -1,0 +1,134 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: self-healing-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+    app.kubernetes.io/part-of: self-healing-ai-gitops-platform
+spec:
+  groups:
+    - name: self-healing.application
+      interval: 30s
+      rules:
+        - alert: DemoApiDown
+          expr: up{namespace="demo-app"} == 0
+          for: 2m
+          labels:
+            severity: critical
+            incident_type: deployment_failure
+          annotations:
+            summary: "Demo API instance is unavailable"
+            description: "Prometheus cannot scrape {{ $labels.pod }} in demo-app for 2 minutes."
+            runbook_url: "https://github.com/maheshkumarcharan110-cloud/self-healing-ai-gitops-platform/blob/main/docs/incident-response.md"
+        - alert: DemoApiHighErrorRate
+          expr: |
+            sum(rate(demo_http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(demo_http_requests_total[5m])), 0.001)
+            > 0.05
+          for: 5m
+          labels:
+            severity: warning
+            incident_type: http_5xx
+          annotations:
+            summary: "Demo API 5xx error rate above 5%"
+            description: "The 5xx ratio has exceeded 5% for 5 minutes."
+        - alert: DemoApiHighLatency
+          expr: |
+            histogram_quantile(
+              0.95,
+              sum(rate(demo_http_request_duration_seconds_bucket[5m])) by (le)
+            ) > 1
+          for: 10m
+          labels:
+            severity: warning
+            incident_type: http_5xx
+          annotations:
+            summary: "Demo API p95 latency above 1s"
+            description: "p95 request latency has exceeded one second for 10 minutes."
+        - alert: KubePodCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total{namespace="demo-app"}[10m]) > 3
+          for: 2m
+          labels:
+            severity: warning
+            incident_type: crash_loop
+          annotations:
+            summary: "Pod {{ $labels.pod }} is crash looping"
+            description: "Container {{ $labels.container }} restarted more than 3 times in 10 minutes."
+        - alert: KubePodOOMKilled
+          expr: kube_pod_container_status_last_terminated_reason{namespace="demo-app",reason="OOMKilled"} == 1
+          for: 1m
+          labels:
+            severity: critical
+            incident_type: oom_killed
+          annotations:
+            summary: "Container {{ $labels.container }} was OOM killed"
+            description: "The container exceeded its memory limit and was terminated by the kernel."
+        - alert: KubeContainerImagePullBackOff
+          expr: kube_pod_container_status_waiting_reason{namespace="demo-app",reason=~"ImagePullBackOff|ErrImagePull"} > 0
+          for: 2m
+          labels:
+            severity: high
+            incident_type: image_pull
+          annotations:
+            summary: "Image pull failure for {{ $labels.pod }}"
+            description: "Container {{ $labels.container }} cannot pull its image."
+        - alert: KubePodNotReady
+          expr: kube_pod_status_ready{namespace="demo-app",condition="false"} == 1
+          for: 5m
+          labels:
+            severity: warning
+            incident_type: readiness_failure
+          annotations:
+            summary: "Pod {{ $labels.pod }} is not ready"
+            description: "The pod has been not-ready for 5 minutes. Check readiness probes and dependencies."
+        - alert: KubeDeploymentReplicasMismatch
+          expr: |
+            kube_deployment_spec_replicas{namespace="demo-app"}
+            !=
+            kube_deployment_status_replicas_available{namespace="demo-app"}
+          for: 10m
+          labels:
+            severity: warning
+            incident_type: deployment_failure
+          annotations:
+            summary: "Deployment {{ $labels.deployment }} has unavailable replicas"
+            description: "Desired and available replica counts differ for 10 minutes."
+    - name: self-healing.infrastructure
+      interval: 30s
+      rules:
+        - alert: KubernetesNodeNotReady
+          expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+          for: 5m
+          labels:
+            severity: critical
+            incident_type: node_unavailable
+          annotations:
+            summary: "Kubernetes node is not ready"
+            description: "Node {{ $labels.node }} has been NotReady for 5 minutes."
+        - alert: DemoApiHighMemoryUsage
+          expr: |
+            sum by (pod) (container_memory_working_set_bytes{namespace="demo-app",container!=""})
+            /
+            clamp_min(
+              sum by (pod) (kube_pod_container_resource_limits{namespace="demo-app",resource="memory"}),
+              1
+            ) > 0.9
+          for: 10m
+          labels:
+            severity: warning
+            incident_type: high_memory
+          annotations:
+            summary: "Pod {{ $labels.pod }} memory usage above 90% of limit"
+            description: "Memory working set is close to the configured limit."
+        - alert: DemoApiHighCPUUsage
+          expr: |
+            sum(rate(container_cpu_usage_seconds_total{namespace="demo-app",container!=""}[5m])) > 0.4
+          for: 10m
+          labels:
+            severity: warning
+            incident_type: high_cpu
+          annotations:
+            summary: "Demo API CPU usage is high"
+            description: "Aggregate demo-app CPU usage has exceeded 0.4 cores for 10 minutes."

@@ -1,0 +1,32 @@
+# Read-only evidence access used by the AI agent for the demo application.
+# Applied by the ai-agent Helm chart when rbac.create=true (the default).
+#
+# This file is the canonical reference for the permissions and is useful when
+# reviewing or auditing what the agent can read. Do not add write verbs and do
+# not add access to Secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ai-agent-reader
+  namespace: demo-app
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ai-agent-reader
+  namespace: demo-app
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ai-agent-reader
+subjects:
+  - kind: ServiceAccount
+    name: ai-agent
+    namespace: ai-agent

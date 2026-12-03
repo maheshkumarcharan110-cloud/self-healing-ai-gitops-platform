@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "self-healing-ai-agent"
+version = "1.0.0"
+description = "AI incident triage and remediation agent"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.30,<1",
+  "pydantic-settings>=2.5,<3",
+  "httpx>=0.28,<1",
+  "pyyaml>=6,<7",
+  "ruamel.yaml>=0.18,<0.19",
+  "kubernetes>=31,<35",
+  "prometheus-client>=0.21,<1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9,<10", "pytest-cov>=7,<8", "ruff>=0.17,<1", "mypy>=2.4,<3"]
+
+[tool.setuptools]
+package-dir = {"" = "."}
+packages = [
+  "src",
+  "src.api",
+  "src.audit",
+  "src.collectors",
+  "src.diagnosis",
+  "src.github",
+  "src.llm",
+  "src.remediation",
+  "src.reporting",
+]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q --strict-markers --disable-warnings"
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "C4"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106", "S108"]
+# Long descriptive/lookup string literals are clearer on one line.
+"src/diagnosis/rules.py" = ["E501"]
+"src/diagnosis/redaction.py" = ["E501"]
+"src/collectors/prometheus.py" = ["E501"]
+"src/llm/prompts.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+ignore_missing_imports = true
+files = ["src"]

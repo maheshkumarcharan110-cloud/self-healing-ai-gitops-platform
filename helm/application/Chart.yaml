@@ -1,0 +1,9 @@
+apiVersion: v2
+name: application
+description: Self-Healing AI GitOps Platform demo FastAPI application
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+kubeVersion: ">=1.28.0-0"
+maintainers:
+  - name: Mahesh Kumar

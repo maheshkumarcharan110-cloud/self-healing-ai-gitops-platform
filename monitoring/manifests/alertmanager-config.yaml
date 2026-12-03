@@ -1,0 +1,31 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: ai-agent-router
+  namespace: monitoring
+  labels:
+    self-healing.io/alertmanager-config: "true"
+    app.kubernetes.io/part-of: self-healing-ai-gitops-platform
+spec:
+  route:
+    receiver: ai-agent
+    groupBy: ["alertname", "namespace", "pod"]
+    groupWait: 10s
+    groupInterval: 1m
+    repeatInterval: 4h
+    matchers:
+      - name: namespace
+        value: demo-app
+        matchType: "="
+  receivers:
+    - name: ai-agent
+      webhookConfigs:
+        - url: http://ai-agent.ai-agent.svc.cluster.local:8080/webhook/alertmanager
+          sendResolved: true
+          maxAlerts: 5
+          httpConfig:
+            authorization:
+              type: Bearer
+              credentials:
+                name: ai-agent-webhook-token
+                key: token

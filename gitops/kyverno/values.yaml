@@ -1,0 +1,46 @@
+# Kyverno Helm values (chart kyverno/kyverno 3.10.0, app v1.20.0).
+# Installed by scripts/setup/install-kyverno.sh before the ArgoCD root app,
+# because the security-policies Application requires the ValidatingPolicy CRDs.
+admissionController:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 384Mi
+
+backgroundController:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+cleanupController:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+reportsController:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+# Keep the install lean: no policy exceptions or cleanup jobs by default.
+crds:
+  install: true
