@@ -6,8 +6,8 @@ replicaCount: 2
 
 image:
   repository: ghcr.io/maheshkumarcharan110-cloud/self-healing-ai-gitops-platform/app
-  tag: "bootstrap"
-  digest: ""
+  tag: "1.0.0"
+  digest: "sha256:b910d914f83a61ab53db05a7a24169c8f5ab1d2c913c2ab4f3ad8b4eb8ad692b"
   pullPolicy: IfNotPresent
 
 serviceAccount:
