@@ -139,9 +139,8 @@ See [docs/vercel-deployment.md](docs/vercel-deployment.md) for environment
 variables, deploy steps, and verification. The API is live on the free Hobby
 plan at <https://self-healing-ai-gitops-platform.vercel.app>. The root URL serves
 a browser-friendly HTML landing page and lists only enabled endpoints; API
-clients still receive JSON. The project is Git-connected; future pushes to
-`main` deploy automatically. The initial production deployment was created from
-`feature/vercel-deployment` with the CLI, so PR #8 still needs review and merge.
+clients still receive JSON. PR #8 was merged as `d41e4b3`; Vercel now builds
+production deployments from `main` automatically.
 
 Run the agent in dry-run mode against a local repo:
 
@@ -191,8 +190,8 @@ behavior.
 kubeconform, 14 Kyverno policy tests, Trivy config/secret scans, hadolint,
 Checkov, and gitleaks.
 
-**Verified on Vercel (free Hobby plan):** production deployment
-`dpl_DBewucrQWbkEMyrtNe3durY96Rj7` at
+**Verified on Vercel (free Hobby plan):** Git-driven production deployment
+`dpl_BrjkYZxZhpPd8AmdUdeu3JFYA5bG` from `main` at `d41e4b3`, at
 <https://self-healing-ai-gitops-platform.vercel.app>; `/health` returns HTTP 200
 `{"status":"healthy"}`, `/api/info` returns 200 with
 `environment=production`, Python `3.12.16`, and docs/metrics disabled; runtime
