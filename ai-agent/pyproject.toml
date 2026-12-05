@@ -13,7 +13,7 @@ dependencies = [
   "pydantic-settings>=2.5,<3",
   "httpx>=0.28,<1",
   "pyyaml>=6,<7",
-  "ruamel.yaml>=0.18,<0.19",
+  "ruamel.yaml>=0.18,<0.20",
   "kubernetes>=31,<35",
   "prometheus-client>=0.21,<1",
 ]
